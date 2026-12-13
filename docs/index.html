@@ -4,15 +4,15 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>AGY Google Flow Studio v2.0.0 — 暗房印样台与扩散视频自动化套件</title>
-  <meta name="description" content="面向 Antigravity 的 Google Flow 侧边栏重绘、1080p/4K 原生超分、gflow 智能断点批产 CLI 与 diffusion-video-maker 本地抽帧质检工作流。" />
+  <meta name="description" content="网页手点两张还行，拍整部片很快散架。AGY Google Flow Studio 把无边界侧边栏、gflow 断点批产命令行与 video_kit.py 本地抽帧质检拧成一条流水线。" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="AGY Google Flow Studio v2.0.0" />
-  <meta property="og:description" content="Borderless Atelier 暗/亮双主题工作台、gflow 全自动批产 CLI、1080p/4K 超分与 video_kit.py 本地抽帧质检与 Premiere Pro 交接。" />
+  <meta property="og:description" content="Borderless Atelier 暗/亮双主题工作台、gflow 全自动批产 CLI、1080p/4K 原生超分与 video_kit.py 本地抽帧质检和 Premiere Pro 交接。" />
   <meta property="og:image" content="https://systemsssx.github.io/agy-google-flow-studio/social-preview.png" />
   <meta property="og:url" content="https://systemsssx.github.io/agy-google-flow-studio/" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="AGY Google Flow Studio v2.0.0" />
-  <meta name="twitter:description" content="Google Flow MCP 侧边栏重绘 + gflow 自动化批产 + video_kit.py 暗房验片与 PR 多轨交接。" />
+  <meta name="twitter:description" content="把 Google Flow 从网页手工点选升级为可算账、可续跑、可睁眼验片的本地自动化工作流。" />
   <meta name="twitter:image" content="https://systemsssx.github.io/agy-google-flow-studio/social-preview.png" />
   <style>
     @font-face {
@@ -78,7 +78,6 @@
       --font-serif: "Cormorant Display", "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
       --font-cap: "Cinzel Label", "Noto Serif SC", serif;
       --font-mono: "AGYCode", ui-monospace, SFMono-Regular, Consolas, monospace;
-      --font-ui: "Noto Serif SC", "PingFang SC", "Hiragino Sans GB", serif;
       --radius: 4px;
     }
 
@@ -131,7 +130,6 @@
     a { color: var(--accent-focus); text-decoration: none; }
     a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-    /* Optical Scrollbar */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: var(--bg-slot); }
     ::-webkit-scrollbar-thumb { background: var(--rule-inner); border-radius: 3px; }
@@ -250,7 +248,6 @@
     }
     .cta-top:hover { opacity: 0.92; text-decoration: none; }
 
-    /* Layout Container */
     main {
       max-width: 1120px;
       margin: 0 auto;
@@ -258,7 +255,7 @@
     }
 
     section {
-      padding: 56px 0;
+      padding: 58px 0;
       border-bottom: 1px solid var(--rule-outer);
     }
     section:last-of-type { border-bottom: 0; }
@@ -286,8 +283,8 @@
       margin: 0 0 18px 0;
       font-family: var(--font-serif);
       font-weight: 600;
-      font-size: clamp(26px, 3.6vw, 41px);
-      line-height: 1.2;
+      font-size: clamp(25px, 3.3vw, 39px);
+      line-height: 1.24;
       color: var(--ink-main);
       letter-spacing: -0.01em;
     }
@@ -295,8 +292,8 @@
       margin: 0 0 14px 0;
       font-family: var(--font-serif);
       font-weight: 600;
-      font-size: clamp(23px, 3vw, 31px);
-      line-height: 1.28;
+      font-size: clamp(22px, 2.8vw, 30px);
+      line-height: 1.3;
       color: var(--ink-main);
     }
     h3 {
@@ -311,17 +308,17 @@
     p:last-child { margin-bottom: 0; }
 
     .lead {
-      font-size: 17px;
-      line-height: 1.76;
-      max-width: 760px;
+      font-size: 16.5px;
+      line-height: 1.78;
+      max-width: 810px;
       color: var(--ink-body);
     }
 
-    /* Hero Optical Bench */
-    .hero { padding-top: 44px; padding-bottom: 52px; }
+    /* S01 Hero */
+    .hero { padding-top: 42px; padding-bottom: 54px; }
     .hero-top {
       display: grid;
-      grid-template-columns: minmax(0, 1.48fr) minmax(0, 0.78fr);
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.78fr);
       gap: 32px;
       align-items: end;
       margin-bottom: 30px;
@@ -343,12 +340,12 @@
     }
     .meta-v {
       font-family: var(--font-mono);
-      font-size: 14px;
+      font-size: 13.5px;
       color: var(--ink-main);
       margin-top: 2px;
     }
 
-    /* Optical Reticle Frame + Before/After Slider */
+    /* Before/After Slider */
     .optical-frame {
       position: relative;
       background: var(--bg-panel);
@@ -448,111 +445,7 @@
       color: var(--ink-muted);
     }
 
-    /* Section 1: Architecture Diagram + 3 Pillars */
-    .svg-scroll {
-      margin-top: 22px;
-      background: var(--bg-panel);
-      border: 1px solid var(--rule-outer);
-      border-radius: var(--radius);
-      padding: 18px;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .svg-scroll svg { display: block; width: 100%; min-width: 680px; height: auto; }
-    .mobile-hint {
-      display: none;
-      text-align: center;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--ink-muted);
-      margin-top: 8px;
-    }
-
-    .pillar-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-      margin-top: 22px;
-    }
-    .pillar-card {
-      background: var(--bg-panel);
-      border: 1px solid var(--rule-outer);
-      border-top: 2px solid var(--rule-inner);
-      border-radius: var(--radius);
-      padding: 20px;
-      min-width: 0;
-    }
-    .pillar-card.accent { border-top-color: var(--accent-focus); }
-    .pillar-idx {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--accent-focus);
-      margin-bottom: 8px;
-      letter-spacing: 0.08em;
-    }
-    .pillar-card p { font-size: 14.5px; line-height: 1.72; }
-
-    /* Section 2: Interactive Contact-Sheet Gallery */
-    .plate-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 18px 0 14px 0;
-    }
-    .plate-tab {
-      background: var(--bg-slot);
-      color: var(--ink-muted);
-      border: 1px solid var(--rule-outer);
-      border-radius: var(--radius);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      padding: 7px 12px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: border-color 0.15s, color 0.15s, background 0.15s;
-    }
-    .plate-tab[aria-selected="true"] {
-      background: var(--bg-focus);
-      color: var(--ink-main);
-      border-color: var(--accent-focus);
-    }
-    .plate-stage {
-      background: var(--bg-panel);
-      border: 1px solid var(--rule-outer);
-      border-radius: var(--radius);
-      padding: 14px;
-    }
-    .plate-img-wrap {
-      background: var(--bg-slot);
-      border: 1px solid var(--rule-outer);
-      border-radius: 3px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 300px;
-    }
-    .plate-img-wrap img {
-      display: block;
-      max-width: 100%;
-      max-height: 540px;
-      width: auto;
-      height: auto;
-    }
-    .plate-caption {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 16px;
-      padding-top: 12px;
-      margin-top: 12px;
-      border-top: 1px solid var(--rule-outer);
-      font-size: 14px;
-    }
-    .plate-cap-title { color: var(--ink-main); font-weight: 600; }
-    .plate-cap-spec { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); flex-shrink: 0; }
-
-    /* Section 3: Interactive Credits & gflow CLI Simulator */
+    /* S02 Interactive Credits & CLI Workbench */
     .calc-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
@@ -578,11 +471,7 @@
       margin-bottom: 8px;
     }
     .ctrl-label strong { color: var(--ink-main); font-weight: 600; }
-    .seg-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .seg-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .seg-opt {
       background: var(--bg-slot);
       color: var(--ink-muted);
@@ -598,7 +487,6 @@
       color: var(--ink-main);
       border-color: var(--accent-focus);
     }
-    .seg-opt:disabled { opacity: 0.35; cursor: not-allowed; }
     input[type="range"] {
       width: 100%;
       accent-color: var(--accent-focus);
@@ -659,7 +547,7 @@
       margin: 0;
       font-family: var(--font-mono);
       font-size: 12.5px;
-      line-height: 1.6;
+      line-height: 1.62;
       color: var(--ink-main);
       white-space: pre-wrap;
       word-break: break-word;
@@ -682,10 +570,123 @@
       margin-top: 12px;
       font-size: 13.5px;
       color: var(--ink-muted);
-      line-height: 1.65;
+      line-height: 1.68;
     }
 
-    /* Section 4: Engineering Post-Mortems */
+    /* S03 Architecture + Live Contact-Sheet Lightbox */
+    .svg-scroll {
+      margin-top: 22px;
+      background: var(--bg-panel);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 18px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .svg-scroll svg { display: block; width: 100%; min-width: 680px; height: auto; }
+    .mobile-hint {
+      display: none;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 8px;
+    }
+
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+    .pillar-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--rule-outer);
+      border-top: 2px solid var(--rule-inner);
+      border-radius: var(--radius);
+      padding: 20px;
+      min-width: 0;
+    }
+    .pillar-card.accent { border-top-color: var(--accent-focus); }
+    .pillar-idx {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent-focus);
+      margin-bottom: 8px;
+      letter-spacing: 0.08em;
+    }
+    .pillar-card p { font-size: 14.5px; line-height: 1.72; }
+
+    .sub-block-head {
+      margin-top: 34px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .sub-block-note { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
+
+    .plate-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .plate-tab {
+      background: var(--bg-slot);
+      color: var(--ink-muted);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 7px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .plate-tab[aria-selected="true"] {
+      background: var(--bg-focus);
+      color: var(--ink-main);
+      border-color: var(--accent-focus);
+    }
+    .plate-stage {
+      background: var(--bg-panel);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .plate-img-wrap {
+      background: var(--bg-slot);
+      border: 1px solid var(--rule-outer);
+      border-radius: 3px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 300px;
+    }
+    .plate-img-wrap img {
+      display: block;
+      max-width: 100%;
+      max-height: 540px;
+      width: auto;
+      height: auto;
+    }
+    .plate-caption {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 12px;
+      margin-top: 12px;
+      border-top: 1px solid var(--rule-outer);
+      font-size: 14px;
+    }
+    .plate-cap-title { color: var(--ink-main); font-weight: 600; }
+    .plate-cap-spec { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); flex-shrink: 0; }
+
+    /* S04 Engineering Post-Mortems */
     .pitfall-list {
       display: grid;
       grid-template-columns: 1fr;
@@ -714,7 +715,7 @@
     }
     .pf-tag-err { color: var(--sem-warn); border: 1px solid var(--sem-warn); }
     .pf-tag-fix { color: var(--sem-ok); border: 1px solid var(--sem-ok); }
-    .pf-col p { font-size: 14.5px; line-height: 1.72; }
+    .pf-col p { font-size: 14.5px; line-height: 1.74; }
     .inline-code {
       font-family: var(--font-mono);
       font-size: 12.5px;
@@ -725,7 +726,7 @@
       color: var(--ink-main);
     }
 
-    /* Section 5: Download & Install */
+    /* S05 Download & Install */
     .dl-grid {
       display: grid;
       grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -739,12 +740,7 @@
       padding: 22px;
       min-width: 0;
     }
-    .dl-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin: 16px 0;
-    }
+    .dl-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
     .btn-primary {
       display: inline-flex;
       align-items: center;
@@ -803,6 +799,14 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .boundary-note {
+      margin-top: 14px;
+      padding-left: 12px;
+      border-left: 2px solid var(--rule-inner);
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      line-height: 1.68;
+    }
 
     footer {
       max-width: 1120px;
@@ -821,7 +825,7 @@
 
     /* Mobile & iPhone Native Adaptation (<= 720px) */
     .m-short { display: none; }
-    @media (max-width: 900px) {
+    @media (max-width: 920px) {
       .hero-top, .pillar-grid, .calc-grid, .pitfall-card, .dl-grid {
         grid-template-columns: 1fr;
       }
@@ -838,7 +842,8 @@
       main { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-bottom: 56px; }
       section { padding: 38px 0; }
       .hero { padding-top: 26px; }
-      h1 { font-size: clamp(26px, 7.6vw, 34px); }
+      h1 { font-size: clamp(24px, 7vw, 31px); }
+      h2 { font-size: clamp(20px, 5.8vw, 25px); }
       .lead { font-size: 15.5px; }
 
       .ba-handle { width: 26px; height: 26px; }
@@ -866,34 +871,36 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#top" aria-label="AGY Google Flow Studio">
+      <a class="brand" href="#s01" aria-label="AGY Google Flow Studio">
         <span class="brand-mark">F</span>
         <span class="brand-title"><span class="m-full">AGY GOOGLE FLOW STUDIO</span><span class="m-short">FLOW STUDIO</span></span>
         <span class="brand-ver m-full">v2.0.0</span>
       </a>
       <nav class="nav-actions" aria-label="主导航">
-        <a class="nav-link" href="#architecture">架构</a>
-        <a class="nav-link" href="#gallery">实景</a>
-        <a class="nav-link" href="#calculator">试算台</a>
-        <a class="nav-link" href="#pitfalls">排坑实录</a>
+        <a class="nav-link" href="#s02">算账台</a>
+        <a class="nav-link" href="#s03">三层接力</a>
+        <a class="nav-link" href="#s04">排坑实录</a>
         <div class="theme-seg" role="group" aria-label="切换暗亮皮肤">
           <button class="theme-btn" id="btn-dark" type="button" aria-pressed="true">暗房</button>
           <button class="theme-btn" id="btn-light" type="button" aria-pressed="false">宣纸</button>
         </div>
-        <a class="cta-top" href="#download">下载</a>
+        <a class="cta-top" href="#s05">下载</a>
       </nav>
     </div>
   </header>
 
-  <main id="top">
-    <!-- Hero -->
-    <section class="hero">
+  <main>
+    <!-- S01: 痛点破题与暗亮实机滑帘 -->
+    <section class="hero" id="s01">
       <div class="hero-top">
         <div>
-          <div class="eyebrow"><span class="eyebrow-dot"></span>DARKROOM AUTOMATION SUITE · v2.0.0</div>
-          <h1>把 Google Flow 接进本地工作流</h1>
+          <div class="eyebrow"><span class="eyebrow-dot"></span>S01 · DARKROOM AUTOMATION SUITE · v2.0.0</div>
+          <h1>网页手点两张还行，拍整部片很快散架</h1>
           <p class="lead">
-            在网页里反复传参考图、切分辨率、等渲染再手工下载，做两条测试还行，做整部短片很快就会散架。这套套件把重绘后的 Borderless Atelier 侧边栏、<span class="inline-code">gflow</span> 批产命令行与本地 <span class="inline-code">video_kit.py</span> 抽帧质检装在了一起：单镜能顺手预览，多镜能带着预算上限断点续跑，最后直接落成可进 Premiere Pro CC 2018 的多轨工程。
+            在浏览器里打开 Google Flow，偶尔生两张静帧挺顺手；但真要拍完十几个镜头，麻烦会接连冒出来——传首尾双帧动不动错位，切到 4K 才发现积分悄没声烧掉一大截，改完一张首帧整批还得重新手工点一遍，下回来的裸片也没法直接进剪辑轨。
+          </p>
+          <p class="lead">
+            AGY Google Flow Studio 把重绘后的 Borderless Atelier 侧边栏、<span class="inline-code">gflow</span> 批产命令行与本地 <span class="inline-code">video_kit.py</span> 抽帧质检拧在了一起。下面这条滑帘直接摆出同视角下的暗房与暖纸两套实机工作台，左右拖一下就能看到界面手感的变化。
           </p>
         </div>
         <div class="hero-meta-strip">
@@ -902,31 +909,30 @@
             <div class="meta-v">Omni 1.2 Flash · 1080p</div>
           </div>
           <div class="meta-cell">
-            <div class="meta-k">超分上限</div>
+            <div class="meta-k">原生超分上限</div>
             <div class="meta-v">Image 4K · Video 4K</div>
           </div>
           <div class="meta-cell">
-            <div class="meta-k">交付底片</div>
+            <div class="meta-k">成片与工程交接</div>
             <div class="meta-v">原生 24fps + PR XML</div>
           </div>
           <div class="meta-cell">
-            <div class="meta-k">发行包体积</div>
+            <div class="meta-k">脱敏发行包</div>
             <div class="meta-v">1.93 MB (MIT)</div>
           </div>
         </div>
       </div>
 
-      <!-- Interactive Pixel-Aligned Dark / Light Comparison -->
       <div class="optical-frame">
         <div class="optical-bar">
           <div class="optical-bar-left">
             <span class="dot-ok"></span>
-            <span>BORDERLESS ATELIER · 1440×900 同视角暗/亮双主题实机对照</span>
+            <span>BORDERLESS ATELIER · 1440×900 像素级对齐暗/亮双肤实机对照</span>
           </div>
           <span id="ba-pct">48%</span>
         </div>
         <div class="ba-stage" id="ba-stage" role="slider" aria-label="左右拖动对比暗色与亮色工作台" aria-valuemin="8" aria-valuemax="92" aria-valuenow="48" tabindex="0">
-          <img src="./assets/studio-light-gallery.png" alt="Borderless Atelier 亮色宣纸工作台" />
+          <img src="./assets/studio-light-gallery.png" alt="Borderless Atelier 暖调宣纸工作台" />
           <div class="ba-clip" id="ba-clip">
             <img src="./assets/studio-dark-gallery.png" alt="Borderless Atelier 暗色画廊工作台" />
           </div>
@@ -947,110 +953,12 @@
       </div>
     </section>
 
-    <!-- Section 1: Architecture -->
-    <section id="architecture">
-      <div class="eyebrow"><span class="eyebrow-dot"></span>01 · SYSTEM ARCHITECTURE</div>
-      <h2>三层分工：各管一段，不互相打架</h2>
+    <!-- S02: 计费真相与可上手试算台 -->
+    <section id="s02">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>S02 · BUDGET BEFORE RENDER</div>
+      <h2>1080p 免费、4K 加五十，动笔前先把账算透</h2>
       <p class="lead">
-        以前在 Antigravity 里用 Flow，最烦两件事：一是侧边栏只适合点单条、跑十个镜头根本没法管预算和续跑；二是 MCP 后台常驻的无头浏览器会占住本地配置目录锁，和终端脚本撞车。v2.0.0 把整个链路拆成职责清楚的三层，并在 MCP 侧补上了安全释放工具 <span class="inline-code">flow_release_browser</span>。
-      </p>
-
-      <div class="svg-scroll" aria-label="三层架构示意图">
-        <svg viewBox="0 0 920 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- Layer 1 -->
-          <rect x="12" y="24" width="262" height="172" rx="4" stroke="currentColor" stroke-opacity="0.34" fill="var(--bg-slot)" />
-          <line x1="12" y1="62" x2="274" y2="62" stroke="var(--accent-focus)" stroke-opacity="0.7" />
-          <text x="28" y="48" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="12">01 · MCP SIDE-PANE</text>
-          <text x="28" y="92" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="16" font-weight="600">Borderless Atelier UI</text>
-          <text x="28" y="118" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">open_studio · flow_generate</text>
-          <text x="28" y="138" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">flow_upscale (1080p / 4K)</text>
-          <text x="28" y="158" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">flow_release_browser</text>
-          <text x="28" y="180" fill="var(--ink-faint)" font-family="Noto Serif SC, serif" font-size="11.5">适合单条生图、实时查分与播片</text>
-
-          <!-- Arrow 1->2 -->
-          <line x1="274" y1="110" x2="328" y2="110" stroke="var(--accent-focus)" stroke-width="1.4" />
-          <path d="M322 105L329 110L322 115" stroke="var(--accent-focus)" stroke-width="1.4" fill="none" />
-
-          <!-- Layer 2 -->
-          <rect x="329" y="24" width="262" height="172" rx="4" stroke="var(--accent-focus)" stroke-opacity="0.75" fill="var(--bg-slot)" />
-          <line x1="329" y1="62" x2="591" y2="62" stroke="var(--accent-focus)" stroke-opacity="0.7" />
-          <text x="345" y="48" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="12">02 · AUTOMATION CLI</text>
-          <text x="345" y="92" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="16" font-weight="600">gflow 声明式批产引擎</text>
-          <text x="345" y="118" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">batch --dry-run / --resume</text>
-          <text x="345" y="138" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">$id 首尾帧串联 · specHash</text>
-          <text x="345" y="158" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">--max-total-credits 预算闸</text>
-          <text x="345" y="180" fill="var(--ink-faint)" font-family="Noto Serif SC, serif" font-size="11.5">退出码 0/2/10/11/12 稳定接管</text>
-
-          <!-- Arrow 2->3 -->
-          <line x1="591" y1="110" x2="645" y2="110" stroke="var(--accent-focus)" stroke-width="1.4" />
-          <path d="M639 105L646 110L639 115" stroke="var(--accent-focus)" stroke-width="1.4" fill="none" />
-
-          <!-- Layer 3 -->
-          <rect x="646" y="24" width="262" height="172" rx="4" stroke="currentColor" stroke-opacity="0.34" fill="var(--bg-slot)" />
-          <line x1="646" y1="62" x2="908" y2="62" stroke="var(--accent-aux)" stroke-opacity="0.8" />
-          <text x="662" y="48" fill="var(--accent-aux)" font-family="AGYCode, monospace" font-size="12">03 · LOCAL POST-PROD</text>
-          <text x="662" y="92" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="16" font-weight="600">diffusion-video-maker</text>
-          <text x="662" y="118" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">video_kit.py qa-strip 5/8/10</text>
-          <text x="662" y="138" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">export-pr-xml (CC 2018 Stereo)</text>
-          <text x="662" y="158" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">validate --plan 抽帧/脱机硬检</text>
-          <text x="662" y="180" fill="var(--ink-faint)" font-family="Noto Serif SC, serif" font-size="11.5">粗剪 MP4 + 多轨 XML + 原片三轨</text>
-        </svg>
-      </div>
-      <div class="mobile-hint">← 左右滑动查看完整架构图 →</div>
-
-      <div class="pillar-grid">
-        <div class="pillar-card">
-          <div class="pillar-idx">LAYER 01 · SIDE-PANE</div>
-          <h3>无边界画廊与实时报价</h3>
-          <p>砍掉旧版层层叠叠的表单抽屉，把主画布全部还给成品网格。底部浮窗里改模型、时长或 4K 超分时，右侧立即刷新精准积分，不用提交后才发现超支。</p>
-        </div>
-        <div class="pillar-card accent">
-          <div class="pillar-idx">LAYER 02 · GFLOW CLI</div>
-          <h3>改首帧自动级联重跑</h3>
-          <p>清单里的视频镜头可以通过 <span class="inline-code">$first_frame</span> 直接引用前置生图产物。<span class="inline-code">batch-runner.mjs</span> 为每条任务计算 <span class="inline-code">specHash</span>，你只改某张首帧时，后续依赖镜头会自动失效重拍，其余镜头原地跳过。</p>
-        </div>
-        <div class="pillar-card">
-          <div class="pillar-idx">LAYER 03 · VIDEO_KIT</div>
-          <h3>睁眼验片与防脱机交接</h3>
-          <p>视频下载后先由 <span class="inline-code">qa-strip</span> 按时长自动抽 5 / 8 / 10 帧排成暗房胶片条，把换脸、多长假手或首尾倒置拦在交付前；定版后再一键出粗剪与 Premiere CC 2018 立体声 XML。</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 2: Contact-Sheet Gallery -->
-    <section id="gallery">
-      <div class="eyebrow"><span class="eyebrow-dot"></span>02 · LIVE CONTACT SHEET</div>
-      <h2>实机印样：从宽屏画廊到暗房验片条</h2>
-      <p class="lead">
-        下方六张均来自本机真实渲染页面与 <span class="inline-code">video_kit.py</span> 实测输出（已脱敏，不含个人路径与实拍人像）。点选标签可切看不同布局与质检视图。
-      </p>
-
-      <div class="plate-tabs" role="tablist" aria-label="实景图切换">
-        <button class="plate-tab" role="tab" aria-selected="true" data-plate="0" type="button">01 · 暗色画廊</button>
-        <button class="plate-tab" role="tab" aria-selected="false" data-plate="1" type="button">02 · 暖调纸面</button>
-        <button class="plate-tab" role="tab" aria-selected="false" data-plate="2" type="button">03 · Omni 4K 时长条</button>
-        <button class="plate-tab" role="tab" aria-selected="false" data-plate="3" type="button">04 · 无边灯箱工具坞</button>
-        <button class="plate-tab" role="tab" aria-selected="false" data-plate="4" type="button">05 · 窄栏侧边模式</button>
-        <button class="plate-tab" role="tab" aria-selected="false" data-plate="5" type="button">06 · 暗房抽帧胶片条</button>
-      </div>
-
-      <div class="plate-stage">
-        <div class="plate-img-wrap">
-          <img id="plate-img" src="./assets/studio-dark-gallery.png" alt="Borderless Atelier 暗色画廊" />
-        </div>
-        <div class="plate-caption">
-          <div class="plate-cap-title" id="plate-title">Borderless Atelier 暗色画廊与原生 4K 超分进度卡</div>
-          <div class="plate-cap-spec" id="plate-spec">1440×900 · Dark Theme · Live Queue</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 3: Interactive Credits & gflow CLI Calculator -->
-    <section id="calculator">
-      <div class="eyebrow"><span class="eyebrow-dot"></span>03 · BUDGET &amp; CLI BENCH</div>
-      <h2>积分预算与 <span class="inline-code">gflow</span> 命令试算台</h2>
-      <p class="lead">
-        Google Flow 的计费细节藏在网页二级菜单里：Nano Banana 2K 生图与 Omni/Veo 的 <span class="inline-code">1080p</span> 超分都是 <strong>0 额外积分</strong>，只有开到视频 <span class="inline-code">4K</span> 才会按条加收 <strong>50 积分</strong>。下面直接点参数，右侧同步算出总积分和可直接复制的命令行。
+        原版插件把视频上限锁在 720p，其实 Google Flow 后台早就支持 1080p 与 4K 两段式原生超分，只是计费差得极远：用 Nano Banana 3 锁 2K 首尾帧以及把视频升到 1080p 都不花额外积分，唯独开启视频 4K 会按条加收 50 积分。下面直接拨动模型、秒数和条数，右侧会即时算出实耗并生成带预算天花板的 <span class="inline-code">gflow</span> 命令。
       </p>
 
       <div class="calc-grid">
@@ -1066,11 +974,7 @@
 
           <div class="ctrl-group">
             <div class="ctrl-label"><span>目标分辨率（含自动两段超分）</span><strong id="lbl-res">1080p</strong></div>
-            <div class="seg-row" id="grp-res">
-              <button class="seg-opt" type="button" data-val="720p" aria-pressed="false">720p</button>
-              <button class="seg-opt" type="button" data-val="1080p" aria-pressed="true">1080p (0 积分超分)</button>
-              <button class="seg-opt" type="button" data-val="4k" aria-pressed="false">4K (+50 积分/条)</button>
-            </div>
+            <div class="seg-row" id="grp-res"></div>
           </div>
 
           <div class="ctrl-group" id="row-dur">
@@ -1102,7 +1006,7 @@
               <span class="quote-num" id="q-total">15</span>
               <span class="quote-unit">credits</span>
             </div>
-            <span class="inline-code" id="q-badge">安全预算 · 1080p 免费</span>
+            <span class="inline-code" id="q-badge">1080p 零额外超分</span>
           </div>
 
           <div class="quote-breakdown">
@@ -1132,69 +1036,158 @@
       </div>
     </section>
 
-    <!-- Section 4: Engineering Post-Mortems -->
-    <section id="pitfalls">
-      <div class="eyebrow"><span class="eyebrow-dot"></span>04 · FIELD POST-MORTEMS</div>
-      <h2>实拍踩穿的三道坑与根因修法</h2>
+    <!-- S03: 三层接力与实机印样灯箱 -->
+    <section id="s03">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>S03 · DEPENDENCY GRAPH &amp; HANDOVER</div>
+      <h2>只改一张首帧，不用把整部短片重拍一遍</h2>
       <p class="lead">
-        这三处改造都不是看代码猜出来的，而是连续实拍复杂首尾双帧镜头、逐帧看片后一条条挖出根因改死的。
+        算清单条成本之后，真正决定成片效率的是多镜头怎么接力。我们把整个工作流拆成三层：MCP 侧边栏只管单条试镜与播片，并在切换 CLI 前用 <span class="inline-code">flow_release_browser</span> 释放浏览器锁；<span class="inline-code">gflow batch</span> 通过前置产物引用和参数指纹跟踪依赖，哪张首帧改了就只重跑受影响的下游镜头；落盘后再交给 <span class="inline-code">video_kit.py</span> 抽帧核查并转成 Premiere Pro CC 2018 多轨工程。
+      </p>
+
+      <div class="svg-scroll" aria-label="三层分工数据流图">
+        <svg viewBox="0 0 920 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="12" y="24" width="262" height="172" rx="4" stroke="currentColor" stroke-opacity="0.34" fill="var(--bg-slot)" />
+          <line x1="12" y1="62" x2="274" y2="62" stroke="var(--accent-focus)" stroke-opacity="0.7" />
+          <text x="28" y="48" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="12">01 · MCP SIDE-PANE</text>
+          <text x="28" y="92" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="16" font-weight="600">Borderless Atelier UI</text>
+          <text x="28" y="118" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">open_studio · flow_generate</text>
+          <text x="28" y="138" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">flow_upscale (1080p / 4K)</text>
+          <text x="28" y="158" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">flow_release_browser</text>
+          <text x="28" y="180" fill="var(--ink-faint)" font-family="Noto Serif SC, serif" font-size="11.5">轻交互试镜、实时查分与播片</text>
+
+          <line x1="274" y1="110" x2="328" y2="110" stroke="var(--accent-focus)" stroke-width="1.4" />
+          <path d="M322 105L329 110L322 115" stroke="var(--accent-focus)" stroke-width="1.4" fill="none" />
+
+          <rect x="329" y="24" width="262" height="172" rx="4" stroke="var(--accent-focus)" stroke-opacity="0.75" fill="var(--bg-slot)" />
+          <line x1="329" y1="62" x2="591" y2="62" stroke="var(--accent-focus)" stroke-opacity="0.7" />
+          <text x="345" y="48" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="12">02 · BATCH ENGINE</text>
+          <text x="345" y="92" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="16" font-weight="600">gflow 声明式批产命令行</text>
+          <text x="345" y="118" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">batch --dry-run / --resume</text>
+          <text x="345" y="138" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">$id 首尾帧串联 · specHash</text>
+          <text x="345" y="158" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">--max-total-credits 预算闸</text>
+          <text x="345" y="180" fill="var(--ink-faint)" font-family="Noto Serif SC, serif" font-size="11.5">退出码 0/2/10/11/12 稳定续跑</text>
+
+          <line x1="591" y1="110" x2="645" y2="110" stroke="var(--accent-focus)" stroke-width="1.4" />
+          <path d="M639 105L646 110L639 115" stroke="var(--accent-focus)" stroke-width="1.4" fill="none" />
+
+          <rect x="646" y="24" width="262" height="172" rx="4" stroke="currentColor" stroke-opacity="0.34" fill="var(--bg-slot)" />
+          <line x1="646" y1="62" x2="908" y2="62" stroke="var(--accent-aux)" stroke-opacity="0.8" />
+          <text x="662" y="48" fill="var(--accent-aux)" font-family="AGYCode, monospace" font-size="12">03 · LOCAL POST-PROD</text>
+          <text x="662" y="92" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="16" font-weight="600">diffusion-video-maker</text>
+          <text x="662" y="118" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">video_kit.py qa-strip 5/8/10</text>
+          <text x="662" y="138" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">export-pr-xml (CC 2018 Stereo)</text>
+          <text x="662" y="158" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">validate --plan 抽帧/脱机硬检</text>
+          <text x="662" y="180" fill="var(--ink-faint)" font-family="Noto Serif SC, serif" font-size="11.5">粗剪 MP4 + 多轨 XML + 原片三轨</text>
+        </svg>
+      </div>
+      <div class="mobile-hint">← 左右滑动查看完整架构图 →</div>
+
+      <div class="pillar-grid">
+        <div class="pillar-card">
+          <div class="pillar-idx">01 · SIDE-PANE</div>
+          <h3>无边界画廊，少点弹窗</h3>
+          <p>去掉旧版层层叠叠的表单栏，让成品网格占满主视口；底部浮窗里改秒数或超分档位，右侧实时跳出准确积分，不用盲点提交。</p>
+        </div>
+        <div class="pillar-card accent">
+          <div class="pillar-idx">02 · GFLOW BATCH</div>
+          <h3>指纹级联，遇验证停得住</h3>
+          <p>清单元数据记录每条任务的 <span class="inline-code">specHash</span> 与上游引用；二阶段超分失败也会保留一阶段原片。碰上人机校验立刻返回退出码 10 停表，授权后带 <span class="inline-code">--resume</span> 接着跑。</p>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-idx">03 · VIDEO_KIT</div>
+          <h3>先看胶片条，再进剪辑轨</h3>
+          <p>下载完先按时长抽 5 / 8 / 10 帧排成暗房胶片条，把静默换脸、多长假手或首尾反接拦在交付前；定版后再导出 Windows 防脱机立体声 XML。</p>
+        </div>
+      </div>
+
+      <div class="sub-block-head">
+        <h3>六个真实工作台与验片切片</h3>
+        <span class="sub-block-note">均来自本机实测渲染，已脱敏无个人路径与实拍人像</span>
+      </div>
+
+      <div class="plate-tabs" role="tablist" aria-label="实景图切换">
+        <button class="plate-tab" role="tab" aria-selected="true" data-plate="0" type="button">01 · 暗色画廊</button>
+        <button class="plate-tab" role="tab" aria-selected="false" data-plate="1" type="button">02 · 暖调纸面</button>
+        <button class="plate-tab" role="tab" aria-selected="false" data-plate="2" type="button">03 · Omni 4K 时长条</button>
+        <button class="plate-tab" role="tab" aria-selected="false" data-plate="3" type="button">04 · 无边灯箱工具坞</button>
+        <button class="plate-tab" role="tab" aria-selected="false" data-plate="4" type="button">05 · 窄栏侧边模式</button>
+        <button class="plate-tab" role="tab" aria-selected="false" data-plate="5" type="button">06 · 1080p 暗房胶片条</button>
+      </div>
+
+      <div class="plate-stage">
+        <div class="plate-img-wrap">
+          <img id="plate-img" src="./assets/studio-dark-gallery.png" alt="Borderless Atelier 暗色画廊" />
+        </div>
+        <div class="plate-caption">
+          <div class="plate-cap-title" id="plate-title">Borderless Atelier 暗色画廊与原生 4K 超分进度卡</div>
+          <div class="plate-cap-spec" id="plate-spec">1440×900 · Dark Theme · Live Queue</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S04: 实拍踩穿的三道坑 -->
+    <section id="s04">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>S04 · FIELD POST-MORTEMS</div>
+      <h2>实拍踩穿的三道坑，全都改死在代码里</h2>
+      <p class="lead">
+        写文档最容易把绕过的弯路抹得干干净净，可真正决定工具稳不稳的，往往正是实拍时撞上的硬骨头。下面这三处改动，全都是我们在连拍复杂首尾双帧镜头、逐帧验片时亲手抓出来的。
       </p>
 
       <div class="pitfall-list">
         <article class="pitfall-card">
           <div class="pf-col">
-            <span class="pf-tag pf-tag-err">故障现场 · N-1 串槽偏移</span>
+            <span class="pf-tag pf-tag-err">故障现场 · 首尾帧固定慢一拍</span>
             <h3>传首帧绑旧图，传尾帧绑首帧</h3>
-            <p>实拍双帧视频时，连续几次都发现成片倒着播或者首帧变成了上一次任务的图。抓拍 Flow 弹窗后真相大白：Google Flow 上传新图后，会把新素材插在左侧列表第 0 行但保持<strong>未选中</strong>，右侧预览区与 <span class="inline-code">.asset-item-active</span> 依然停在第 1 行的旧图上；旧驱动抢先点 <span class="inline-code">Add to prompt</span>，导致每次都固定慢一拍选错图。</p>
+            <p>连续实拍双帧视频时，成品老是倒着播，甚至首帧变成了上一次任务的图。把 Flow 上传弹窗整个截下来才破案：新图传完后会插在列表第 0 行但保持<strong>未选中</strong>，右侧预览区仍停在第 1 行的旧图上；旧驱动抢先点 Add to prompt，结果每次都把上一张旧图塞进了槽位。</p>
           </div>
           <div class="pf-col">
-            <span class="pf-tag pf-tag-fix">底层改造 · flow-driver.mjs</span>
-            <h3>锚点下移锁第 0 行，提交前校验双帧顺序</h3>
-            <p>重写 <span class="inline-code">uploadSingleFileViaTrigger</span>：上传前先等抽屉顶项缩略图加载完记下锚点 URL；<span class="inline-code">maseQ</span> 返回后严格确认旧锚点下移至少 1 格，先显式点选第 0 行新项让预览切换，再点击 <span class="inline-code">Add to prompt</span>。最后在提交生成前核对输入框两张预览图各不相同且顺位未反，不通过直接中止不扣积分。</p>
-          </div>
-        </article>
-
-        <article class="pitfall-card">
-          <div class="pf-col">
-            <span class="pf-tag pf-tag-err">故障现场 · 异步接口捕获错位</span>
-            <h3>Nano Banana 3 切到 Z9cAtf 后误抓参考图</h3>
-            <p>Google Flow 将图片生成迁移至新异步 RPC <span class="inline-code">Z9cAtf</span> 后，响应体与轮询帧里常回显刚附上的参考图 UUID。如果直接按旧正则捞第一个 UUID，程序会把用户传上去的参考图当成新成品下载下来，既没报错又拿错图。</p>
-          </div>
-          <div class="pf-col">
-            <span class="pf-tag pf-tag-fix">底层改造 · 全量 UUID 隔离黑名单</span>
-            <h3>预建三层黑名单，只收真正新产出</h3>
-            <p>将 <span class="inline-code">Z9cAtf</span> 加入图片提交追踪集合，并在点击生成前把当前页面所有已有 DOM 图片 URL、提示框附件缩略图 UUID 以及 <span class="inline-code">maseQ</span> 返回的全部非项目 UUID 全部写入排除集合；捕获阶段严格跳过任何黑名单成员，确保落盘文件 100% 是本次新图。</p>
+            <span class="pf-tag pf-tag-fix">底层改造 · 锚点下移 + 顺序硬校验</span>
+            <h3>先盯住旧图下移，点选第 0 行再放行</h3>
+            <p>重写 <span class="inline-code">flow-driver.mjs</span> 的上传逻辑：先等抽屉顶项缩略图加载完记下锚点 URL，上传后确认旧锚点真下移了一格，再显式点选第 0 行新图让预览刷新，最后才点 Add to prompt。提交前再核验输入框里两张图互不相同且顺序未反，否则直接中止不扣分。</p>
           </div>
         </article>
 
         <article class="pitfall-card">
           <div class="pf-col">
-            <span class="pf-tag pf-tag-err">故障现场 · 插中间帧与假拉帧抽帧</span>
-            <h3>强拆两段拼接加慢放，手机高刷屏一眼发顿</h3>
-            <p>为了强控极端变形，我们曾试过把 5 秒单镜拆成「首 → 中间帧 → 尾」两段微溶拼合，再配合 <span class="inline-code">0.82x</span> 慢放与 FFmpeg 硬复制帧拉到 <span class="inline-code">30fps</span>。结果在手机屏幕上一放就露馅：接缝有 3 帧叠影，跌破 24fps 后再复制帧更产生肉眼可见的周期性抽帧卡顿。</p>
+            <span class="pf-tag pf-tag-err">故障现场 · 异步接口回显参考图</span>
+            <h3>Nano Banana 3 切到 Z9cAtf 后把原图当成品</h3>
+            <p>Google Flow 把图片生成迁移到新异步 RPC <span class="inline-code">Z9cAtf</span> 后，返回帧里经常混着刚附上去的参考图 UUID。如果照旧捞第一个 UUID 下载，脚本不但不报错，还会把用户自己传的参考图存成“新生成图片”。</p>
+          </div>
+          <div class="pf-col">
+            <span class="pf-tag pf-tag-fix">底层改造 · 三层 UUID 黑名单隔离</span>
+            <h3>提交前先记全旧图，只捕获真正新产出</h3>
+            <p>把 <span class="inline-code">Z9cAtf</span> 纳入图片提交追踪，并在点击生成前将页面已有 DOM 图片 URL、提示框附件缩略图 UUID 与上传响应里的全部非项目 UUID 统统写入黑名单，捕获阶段严格跳过黑名单成员，确保落盘文件一定是本次新图。</p>
+          </div>
+        </article>
+
+        <article class="pitfall-card">
+          <div class="pf-col">
+            <span class="pf-tag pf-tag-err">故障现场 · 拆段微溶与假拉帧发顿</span>
+            <h3>插中间帧拼两段加慢放，手机高刷屏一眼抽帧</h3>
+            <p>面对现实里不存在的跨物种原地变形，我们曾试过把 5 秒单镜硬拆成「首 → 中间帧 → 尾」两段微溶拼合，再配合 0.82x 慢放与 FFmpeg 复制帧凑 30fps。放到手机高刷屏上一播就穿帮：接缝处手部有 3 帧叠影，跌破 24fps 后再复制帧更带出明显的周期性卡顿。</p>
           </div>
           <div class="pf-col">
             <span class="pf-tag pf-tag-fix">规范与工程双锁 · 废除插中间帧法</span>
-            <h3>一镜到底原帧率直出 + validate 抽帧拦截</h3>
-            <p>修净插件串槽 Bug 后，同一道高难度原地变形直接用纯正向首尾双帧一镜到底 5 秒直出，丝滑度反超分段拼接。现已从技能手册中彻底删除插中间帧法，立死原生 <span class="inline-code">24fps</span> 直出铁律，并在 <span class="inline-code">video_kit.py validate --plan</span> 里对 <span class="inline-code">speed &lt; 0.95</span> 或 <span class="inline-code">24→30</span> 无光流硬拉帧直接触发告警。</p>
+            <h3>纯正向首尾双帧一镜到底，原生 24fps 直出</h3>
+            <p>修净插件串槽 Bug 后，同一道高难度变形直接走纯正向首尾双帧一镜到底 5 秒直出，丝滑度反而甩开分段拼接一大截。技能手册已彻底删去插中间帧法，立死原生 24fps 直出铁律，并在 <span class="inline-code">video_kit.py validate --plan</span> 里对慢放和无光流硬拉帧直接亮黄灯提醒。</p>
           </div>
         </article>
       </div>
     </section>
 
-    <!-- Section 5: Download & Install -->
-    <section id="download">
-      <div class="eyebrow"><span class="eyebrow-dot"></span>05 · RELEASE &amp; INSTALL</div>
-      <h2>下载 v2.0.0 发行包与本地安装</h2>
+    <!-- S05: 下载、部署与边界 -->
+    <section id="s05">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>S05 · RELEASE &amp; BOUNDARIES</div>
+      <h2>打包带走：1.93 MB，三步装好插件与技能</h2>
       <p class="lead">
-        压缩包已包含编译好的侧边栏 <span class="inline-code">studio.html</span>、完整脱敏插件与自包含 <span class="inline-code">diffusion-video-maker</span> 技能包，解压后运行一行脚本即完成注册与 <span class="inline-code">gflow</span> 链接。
+        发行包里已经带上预编译好的侧边栏页面、完整脱敏插件与独立自包含的 <span class="inline-code">diffusion-video-maker</span> 技能目录，解压后跑一行脚本就会把插件、技能与全局 <span class="inline-code">gflow</span> 命令行一次装齐。
       </p>
 
       <div class="dl-grid">
         <div class="dl-card">
           <h3>agy-google-flow-studio-v2.0.0.zip</h3>
           <p style="font-size: 14.5px; color: var(--ink-muted);">
-            体积 <strong>1.93 MB</strong>（2,024,501 bytes） · 含 56 个源码与文档文件 · 零 Cookie / 零个人路径脱敏审计通过
+            体积 <strong>1.93 MB</strong>（2,024,501 bytes） · 含 56 个纯净源码与文档文件 · 零 Cookie / 零个人路径脱敏审计通过
           </p>
           <div class="dl-actions">
             <a class="btn-primary" href="https://github.com/systemsssx/agy-google-flow-studio/releases/download/v2.0.0/agy-google-flow-studio-v2.0.0.zip">
@@ -1210,13 +1203,13 @@
             <span class="hash-text" id="sha-val">11E0668655ADB516813C36AA8FA76947CEEC24DA10A03E9D6CA1B02E8A93DCFC</span>
             <button class="copy-mini" id="btn-copy-sha" type="button">复制</button>
           </div>
-          <p style="margin-top: 12px; font-size: 13px; color: var(--ink-muted);">
-            安全边界：登录、二次验证与人机校验均停下交由用户在独立 Chrome 窗口手动完成，会话数据仅存在本机持久化目录中。
-          </p>
+          <div class="boundary-note">
+            <strong>依赖与安全边界：</strong>运行插件与 <span class="inline-code">gflow</span> 需要本机 Node.js 20+ 与 Chrome / Edge；如需使用 <span class="inline-code">video_kit.py</span> 抽帧与导出 PR XML，另需 Python 3.10+、Pillow 与 ffmpeg / ffprobe。遇登录墙、二次验证或人机校验时工具会立刻停下等待人工完成，所有会话仅保存在本机。
+          </div>
         </div>
 
         <div class="dl-card">
-          <h3>三步完成部署与首拍</h3>
+          <h3>三步完成部署与环境体检</h3>
           <div class="cmd-box" style="margin-top: 12px;">
             <div class="cmd-head">
               <span>WINDOWS (POWERSHELL) / MACOS &amp; LINUX</span>
@@ -1230,9 +1223,12 @@
 gflow doctor
 gflow login
 
-# 3. 验证本地视频质检工具依赖 (Python 3.10+ / Pillow / ffmpeg)
+# 3. 核验本地抽帧质检工具 (Python 3.10+ / Pillow / ffmpeg)
 python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help</pre>
           </div>
+          <p class="calc-note">
+            上游致谢：插件协议层基础衍生自 <a href="https://github.com/LanceHE6/agy-google-flow">LanceHE6/agy-google-flow</a>，在此之上完成无边界 UI 重绘、1080p/4K 超分、<span class="inline-code">gflow</span> 批产与底层防串槽改造，按 MIT 协议开源。
+          </p>
         </div>
       </div>
     </section>
@@ -1250,7 +1246,6 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
 
   <script>
     (function () {
-      // 1. Dark / Light Theme Toggle
       const root = document.documentElement;
       const btnDark = document.getElementById("btn-dark");
       const btnLight = document.getElementById("btn-light");
@@ -1267,7 +1262,7 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
       btnDark.addEventListener("click", () => applyTheme("dark"));
       btnLight.addEventListener("click", () => applyTheme("light"));
 
-      // 2. Hero Dark/Light Comparison Slider
+      // Hero Dark/Light Slider
       const stage = document.getElementById("ba-stage");
       const clip = document.getElementById("ba-clip");
       const divider = document.getElementById("ba-divider");
@@ -1303,7 +1298,7 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
         if (e.key === "ArrowRight") { e.preventDefault(); setSlider(pct + 4); }
       });
 
-      // 3. Contact-Sheet Gallery Tabs
+      // Contact-Sheet Gallery Tabs
       const plates = [
         {
           src: "./assets/studio-dark-gallery.png",
@@ -1314,7 +1309,7 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
         {
           src: "./assets/studio-light-gallery.png",
           alt: "Borderless Atelier 暖调宣纸主题",
-          title: "同构暖调纸面皮肤，日间强光环境下文字对比依然克制清晰",
+          title: "同构暖调纸面皮肤，日间环境下文字对比依然克制清晰",
           spec: "1440×900 · Light Theme · Synchronized Tokens"
         },
         {
@@ -1337,7 +1332,7 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
         },
         {
           src: "./assets/videokit_qa_strip_demo.png",
-          alt: "video_kit.py 暗房抽帧质检胶片条",
+          alt: "video_kit.py 1080p 暗房抽帧质检胶片条",
           title: "video_kit.py 自动生成的 1080p 暗房质检胶片条（含帧率、编码与响度体检）",
           spec: "1920×1080 · 24.00 fps · 48000Hz Stereo Audit"
         }
@@ -1359,15 +1354,8 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
         });
       });
 
-      // 4. Interactive Credits & gflow CLI Calculator
-      const state = {
-        model: "omni",
-        res: "1080p",
-        dur: 5,
-        frames: "dual",
-        ratio: "16:9",
-        count: 1
-      };
+      // Credits & gflow CLI Calculator
+      const state = { model: "omni", res: "1080p", dur: 5, frames: "dual", ratio: "16:9", count: 1 };
       const elModel = document.getElementById("lbl-model");
       const elRes = document.getElementById("lbl-res");
       const elDur = document.getElementById("lbl-dur");
@@ -1378,7 +1366,6 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
       const grpRes = document.getElementById("grp-res");
       const rngDur = document.getElementById("rng-dur");
       const rngCount = document.getElementById("rng-count");
-
       const qTotal = document.getElementById("q-total");
       const qBadge = document.getElementById("q-badge");
       const qBase = document.getElementById("q-base");
@@ -1409,10 +1396,7 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
           b.className = "seg-opt";
           b.textContent = o.label;
           b.setAttribute("aria-pressed", state.res === o.val ? "true" : "false");
-          b.addEventListener("click", () => {
-            state.res = o.val;
-            renderCalc();
-          });
+          b.addEventListener("click", () => { state.res = o.val; renderCalc(); });
           grpRes.appendChild(b);
         });
       }
@@ -1442,14 +1426,10 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
 
         let perBase = 0;
         let perUp = 0;
-        if (state.model === "nb3") {
-          perBase = 0;
-          perUp = 0;
-        } else if (state.model === "omni") {
-          perBase = state.dur * 3; // 3 credits / sec at 720p native
+        if (state.model === "omni") {
+          perBase = state.dur * 3;
           perUp = state.res === "4k" ? 50 : 0;
-        } else {
-          // Veo 3.1 Lite: ~5 credits flat per 4/6/8s clip
+        } else if (state.model === "veo") {
           perBase = 5;
           perUp = state.res === "4k" ? 50 : 0;
         }
@@ -1470,7 +1450,7 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
             "--model nb3 --ratio " + state.ratio + " --res " + state.res +
             (state.count > 1 ? " --count " + state.count : "") +
             ' --out assets/keyframe_' + state.res + '.jpg --json';
-          qNote.textContent = "建议正式投产视频前，先用 0 积分 Nano Banana 3 把角色定妆、首帧与对齐尾帧全部锁死并目检过关。";
+          qNote.textContent = "投产视频前建议先用 0 积分 Nano Banana 3 把角色定妆、首帧与像素对齐的尾帧全部锁稳并目检过关。";
         } else {
           qBadge.textContent = state.res === "4k" ? "含 4K 精选超分" : "1080p 零额外超分";
           const frameFlags = state.frames === "dual"
@@ -1486,8 +1466,8 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
             " --max-credits " + (cap * state.count) +
             ' --out shots/shot_01_' + state.res + '.mp4 --json';
           qNote.textContent = state.res === "4k"
-            ? "视频 4K 超分每条加收 50 积分。建议先用 0 额外积分的 1080p 批量验片定版，仅对入选镜头用 gflow upscale <jobId> --res 4k 精准升频。"
-            : "Omni / Veo 原生输出 24fps，1080p 超分不收额外积分；成片建议保持原生 24fps 直出，避免慢放或无光流硬拉 30fps 产生抽帧卡顿。";
+            ? "视频 4K 超分每条加收 50 积分。推荐先跑 0 额外积分的 1080p 批量验片定版，仅对最终入选镜头用 gflow upscale <jobId> --res 4k 升频。"
+            : "Omni 与 Veo 原生帧率都是 24fps，1080p 超分不额外扣分；成片请保持原生 24fps 直出，避免慢放或无光流硬拉 30fps 出现抽帧感。";
         }
       }
 
@@ -1516,7 +1496,6 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
       rngCount.addEventListener("input", () => { state.count = Number(rngCount.value); renderCalc(); });
       renderCalc();
 
-      // 5. Copy Helpers
       function bindCopy(btnId, getText) {
         const btn = document.getElementById(btnId);
         if (!btn) return;
@@ -1525,8 +1504,6 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
           const text = getText();
           try {
             await navigator.clipboard.writeText(text);
-            btn.textContent = "已复制";
-            setTimeout(() => { btn.textContent = orig; }, 1600);
           } catch (_) {
             const ta = document.createElement("textarea");
             ta.value = text;
@@ -1534,9 +1511,9 @@ python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help
             ta.select();
             document.execCommand("copy");
             document.body.removeChild(ta);
-            btn.textContent = "已复制";
-            setTimeout(() => { btn.textContent = orig; }, 1600);
           }
+          btn.textContent = "已复制";
+          setTimeout(() => { btn.textContent = orig; }, 1600);
         });
       }
       bindCopy("btn-copy-cmd", () => qCmd.textContent);

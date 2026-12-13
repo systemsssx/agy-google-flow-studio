@@ -1,7 +1,10 @@
-# Local workspace & project tracker files (never push)
+# Local workspace, project tracker & pre-flight outline files (never push)
 01_项目过程记录.md
 02_项目全局总结.md
 03_文件分类与清理清单.md
+行文逻辑.txt
+逐节大纲.txt
+逐页大纲.txt
 
 # Release artifacts & build outputs
 dist/
