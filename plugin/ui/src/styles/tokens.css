@@ -1,0 +1,160 @@
+/* ==========================================================================
+   Google Flow Studio — Antigravity-Native Crafted Theme Tokens
+   Inherits Antigravity host CSS variables dynamically with exact
+   Catppuccin Macchiato (#24273A / #CAD3F5 / #C6A0F6) dark fallbacks and
+   warm-paper WCAG AA+ light fallbacks (zero #000000 / #FFFFFF harshness).
+   ========================================================================== */
+
+:root,
+:root[data-theme="light"] {
+  --bg: var(--color-background-primary, #f6f6f4);
+  --bg-elevated: var(--color-background-secondary, #efefe9);
+  --bg-subtle: var(--color-background-tertiary, #e6e6e0);
+  --bg-slot: #ededeb;
+  --bg-surface-hover: #deded8;
+
+  --fg: var(--color-text-primary, #1b1d24);
+  --fg-2: var(--color-text-secondary, #424756);
+  --fg-3: var(--color-text-tertiary, #525767);
+
+  --border: var(--color-border-primary, rgba(27, 29, 36, 0.12));
+  --border-strong: var(--color-border-secondary, rgba(27, 29, 36, 0.22));
+
+  /* Host-harmonized accent (WCAG AA+ >= 6.5:1 on light surfaces) */
+  --accent: var(--color-ring-primary, #1e4e8c);
+  --accent-hover: #173f73;
+  --accent-solid: #1e4e8c;
+  --accent-solid-hover: #173f73;
+  --accent-fg: #f7f7f5;
+  --accent-soft: rgba(30, 78, 140, 0.10);
+  --accent-border: rgba(30, 78, 140, 0.28);
+
+  /* Calm high-craft active controls */
+  --pill-active-bg: #1e4e8c;
+  --pill-active-fg: #f7f7f5;
+  --seg-active-bg: #f8f8f6;
+  --seg-active-fg: #1b1d24;
+  --seg-active-border: rgba(27, 29, 36, 0.22);
+
+  /* Restrained champagne-bronze credits pill */
+  --credits-bg: rgba(135, 93, 32, 0.09);
+  --credits-fg: #7a531a;
+  --credits-border: rgba(135, 93, 32, 0.24);
+
+  --hover-tint: rgba(27, 29, 36, 0.06);
+  --sel-bg: rgba(30, 78, 140, 0.18);
+
+  /* Muted WCAG AA+ semantic tones */
+  --ok-bg: rgba(31, 98, 66, 0.10);
+  --ok-fg: #1f6242;
+  --ok-border: rgba(31, 98, 66, 0.26);
+  --warn-bg: rgba(132, 89, 25, 0.11);
+  --warn-fg: #7d5315;
+  --warn-border: rgba(132, 89, 25, 0.28);
+  --err-bg: rgba(154, 48, 62, 0.10);
+  --err-fg: #9a303e;
+  --err-border: rgba(154, 48, 62, 0.26);
+
+  /* Crafted micro-chamfer geometry */
+  --radius-xs: 5px;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 13px;
+  --radius-xl: 15px;
+  --radius-pill: 9999px;
+
+  --shadow-sm: 0 1px 2px rgba(24, 26, 36, 0.06);
+  --shadow-md: 0 10px 26px rgba(24, 26, 36, 0.12), 0 2px 6px rgba(24, 26, 36, 0.05);
+  --shadow-dock: 0 4px 16px rgba(24, 26, 36, 0.07);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 140ms;
+  --dur-normal: 200ms;
+
+  --font: var(
+    --font-sans,
+    "Inter",
+    "Segoe UI Variable",
+    -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    "Noto Sans SC",
+    "Hiragino Sans GB",
+    sans-serif
+  );
+  --mono: var(
+    --font-mono,
+    "JetBrains Mono",
+    "Cascadia Code",
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace
+  );
+
+  --safe-top: 0px;
+  --safe-right: 0px;
+  --safe-bottom: 0px;
+  --safe-left: 0px;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"],
+:root.dark {
+  /* Exact Antigravity Dark Seed: Catppuccin Macchiato (#24273A / #CAD3F5 / #C6A0F6) */
+  --bg: var(--color-background-primary, #24273a);
+  --bg-elevated: var(--color-background-secondary, #1e2030);
+  --bg-subtle: var(--color-background-tertiary, #2c3046);
+  --bg-slot: #1b1d2b;
+  --bg-surface-hover: #363a4f;
+
+  --fg: var(--color-text-primary, #cad3f5);
+  --fg-2: var(--color-text-secondary, #b2bad8);
+  --fg-3: var(--color-text-tertiary, #939bb8);
+
+  --border: var(--color-border-primary, rgba(165, 173, 203, 0.15));
+  --border-strong: var(--color-border-secondary, rgba(165, 173, 203, 0.26));
+
+  /* Antigravity primary mauve (#C6A0F6) — zero garish blue clash */
+  --accent: var(--color-ring-primary, #c6a0f6);
+  --accent-hover: #d5b8fa;
+  --accent-solid: #c6a0f6;
+  --accent-solid-hover: #d5b8fa;
+  --accent-fg: #181926;
+  --accent-soft: rgba(198, 160, 246, 0.14);
+  --accent-border: rgba(198, 160, 246, 0.34);
+
+  /* Tonal active pills & segmented controls harmonized with Macchiato */
+  --pill-active-bg: #3b3556;
+  --pill-active-fg: #ebe4fb;
+  --seg-active-bg: #363952;
+  --seg-active-fg: #ebeef9;
+  --seg-active-border: rgba(198, 160, 246, 0.34);
+
+  /* Warm champagne-gold credits pill harmonized with Macchiato */
+  --credits-bg: rgba(238, 212, 159, 0.11);
+  --credits-fg: #eed49f;
+  --credits-border: rgba(238, 212, 159, 0.26);
+
+  --hover-tint: rgba(202, 211, 245, 0.08);
+  --sel-bg: rgba(198, 160, 246, 0.28);
+
+  /* Harmonized Catppuccin Macchiato semantic tones (WCAG AA+) */
+  --ok-bg: rgba(166, 218, 149, 0.12);
+  --ok-fg: #a6da95;
+  --ok-border: rgba(166, 218, 149, 0.28);
+  --warn-bg: rgba(238, 212, 159, 0.12);
+  --warn-fg: #eed49f;
+  --warn-border: rgba(238, 212, 159, 0.28);
+  --err-bg: rgba(237, 135, 150, 0.13);
+  --err-fg: #ed8796;
+  --err-border: rgba(237, 135, 150, 0.30);
+
+  --shadow-sm: 0 1px 2px rgba(15, 16, 24, 0.28);
+  --shadow-md: 0 12px 30px rgba(15, 16, 24, 0.46);
+  --shadow-dock: 0 6px 20px rgba(15, 16, 24, 0.34);
+
+  color-scheme: dark;
+}

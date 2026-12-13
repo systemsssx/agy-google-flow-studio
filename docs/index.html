@@ -1,0 +1,1548 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AGY Google Flow Studio v2.0.0 — 暗房印样台与扩散视频自动化套件</title>
+  <meta name="description" content="面向 Antigravity 的 Google Flow 侧边栏重绘、1080p/4K 原生超分、gflow 智能断点批产 CLI 与 diffusion-video-maker 本地抽帧质检工作流。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AGY Google Flow Studio v2.0.0" />
+  <meta property="og:description" content="Borderless Atelier 暗/亮双主题工作台、gflow 全自动批产 CLI、1080p/4K 超分与 video_kit.py 本地抽帧质检与 Premiere Pro 交接。" />
+  <meta property="og:image" content="https://systemsssx.github.io/agy-google-flow-studio/social-preview.png" />
+  <meta property="og:url" content="https://systemsssx.github.io/agy-google-flow-studio/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AGY Google Flow Studio v2.0.0" />
+  <meta name="twitter:description" content="Google Flow MCP 侧边栏重绘 + gflow 自动化批产 + video_kit.py 暗房验片与 PR 多轨交接。" />
+  <meta name="twitter:image" content="https://systemsssx.github.io/agy-google-flow-studio/social-preview.png" />
+  <style>
+    @font-face {
+      font-family: "Cormorant Display";
+      src: url("./fonts/CormorantGaramond-VF-latin.woff2") format("woff2");
+      font-weight: 300 700;
+      font-style: normal;
+      font-display: swap;
+      size-adjust: 112%;
+    }
+    @font-face {
+      font-family: "Cormorant Display";
+      src: url("./fonts/CormorantGaramond-Italic-VF-latin.woff2") format("woff2");
+      font-weight: 300 700;
+      font-style: italic;
+      font-display: swap;
+      size-adjust: 112%;
+    }
+    @font-face {
+      font-family: "Cinzel Label";
+      src: url("./fonts/Cinzel-VF-latin.woff2") format("woff2");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "AGYCode";
+      src: url("./fonts/AGYCode-Regular.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "AGYCode";
+      src: url("./fonts/AGYCode-Bold.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-frame: #0D0E11;
+      --bg-main: #141518;
+      --bg-panel: #1B1D22;
+      --bg-slot: #0F1013;
+      --bg-focus: #23262D;
+      --ink-main: #EFECE6;
+      --ink-body: #C5C8CE;
+      --ink-muted: #8B909B;
+      --ink-faint: #5D626E;
+      --accent-focus: #C8A56E;
+      --accent-bright: #DFC394;
+      --accent-aux: #7E9F98;
+      --btn-solid-bg: #26221C;
+      --btn-solid-border: #C8A56E;
+      --btn-solid-ink: #F3EAD9;
+      --rule-outer: #2A2E37;
+      --rule-inner: #393E4A;
+      --sem-ok: #6A9E89;
+      --sem-warn: #C9A258;
+      --sem-err: #BF6D66;
+      --sel-bg: rgba(200, 165, 110, 0.28);
+      --font-serif: "Cormorant Display", "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+      --font-cap: "Cinzel Label", "Noto Serif SC", serif;
+      --font-mono: "AGYCode", ui-monospace, SFMono-Regular, Consolas, monospace;
+      --font-ui: "Noto Serif SC", "PingFang SC", "Hiragino Sans GB", serif;
+      --radius: 4px;
+    }
+
+    html[data-theme="light"] {
+      --bg-frame: #E6E2D9;
+      --bg-main: #F5F3EE;
+      --bg-panel: #FAF9F5;
+      --bg-slot: #EBE7DE;
+      --bg-focus: #EFECE4;
+      --ink-main: #1A1A18;
+      --ink-body: #343430;
+      --ink-muted: #66655E;
+      --ink-faint: #918F86;
+      --accent-focus: #7F5A2B;
+      --accent-bright: #5E411C;
+      --accent-aux: #2E645D;
+      --btn-solid-bg: #1E1C19;
+      --btn-solid-border: #1E1C19;
+      --btn-solid-ink: #F6F4EE;
+      --rule-outer: #D7D3C9;
+      --rule-inner: #C2BDB2;
+      --sem-ok: #2D6654;
+      --sem-warn: #8B6424;
+      --sem-err: #8F423B;
+      --sel-bg: rgba(127, 90, 43, 0.16);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    ::selection { background: var(--sel-bg); color: var(--ink-main); }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-main);
+      color: var(--ink-body);
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: lining-nums tabular-nums;
+      font-feature-settings: "lnum" 1, "tnum" 1;
+      overflow-x: clip;
+    }
+
+    h1, h2, h3, h4, .num, code, pre, button, input, select {
+      font-variant-numeric: lining-nums tabular-nums;
+      font-feature-settings: "lnum" 1, "tnum" 1;
+    }
+
+    a { color: var(--accent-focus); text-decoration: none; }
+    a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+    /* Optical Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: var(--bg-slot); }
+    ::-webkit-scrollbar-thumb { background: var(--rule-inner); border-radius: 3px; }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-main);
+      border-bottom: 1px solid var(--rule-outer);
+      padding-top: env(safe-area-inset-top);
+      padding-left: max(20px, env(safe-area-inset-left));
+      padding-right: max(20px, env(safe-area-inset-right));
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink-main);
+      text-decoration: none;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--accent-focus);
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-focus);
+      font-family: var(--font-cap);
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-family: var(--font-cap);
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: var(--ink-main);
+      font-weight: 600;
+    }
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .nav-link {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding: 6px 8px;
+      white-space: nowrap;
+    }
+    .nav-link:hover { color: var(--ink-main); text-decoration: none; }
+
+    .theme-seg {
+      display: inline-flex;
+      background: var(--bg-slot);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .theme-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 2px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .theme-btn[aria-pressed="true"] {
+      background: var(--bg-focus);
+      color: var(--ink-main);
+    }
+
+    .cta-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--btn-solid-bg);
+      color: var(--btn-solid-ink);
+      border: 1px solid var(--btn-solid-border);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 6px 12px;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .cta-top:hover { opacity: 0.92; text-decoration: none; }
+
+    /* Layout Container */
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 max(20px, env(safe-area-inset-left)) 84px max(20px, env(safe-area-inset-right));
+    }
+
+    section {
+      padding: 56px 0;
+      border-bottom: 1px solid var(--rule-outer);
+    }
+    section:last-of-type { border-bottom: 0; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-focus);
+      margin-bottom: 12px;
+    }
+    .eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-focus);
+      display: inline-block;
+    }
+
+    h1 {
+      margin: 0 0 18px 0;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: clamp(26px, 3.6vw, 41px);
+      line-height: 1.2;
+      color: var(--ink-main);
+      letter-spacing: -0.01em;
+    }
+    h2 {
+      margin: 0 0 14px 0;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: clamp(23px, 3vw, 31px);
+      line-height: 1.28;
+      color: var(--ink-main);
+    }
+    h3 {
+      margin: 0 0 8px 0;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 19px;
+      line-height: 1.38;
+      color: var(--ink-main);
+    }
+    p { margin: 0 0 14px 0; color: var(--ink-body); }
+    p:last-child { margin-bottom: 0; }
+
+    .lead {
+      font-size: 17px;
+      line-height: 1.76;
+      max-width: 760px;
+      color: var(--ink-body);
+    }
+
+    /* Hero Optical Bench */
+    .hero { padding-top: 44px; padding-bottom: 52px; }
+    .hero-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(0, 0.78fr);
+      gap: 32px;
+      align-items: end;
+      margin-bottom: 30px;
+    }
+    .hero-meta-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      border-top: 1px solid var(--rule-outer);
+      padding-top: 16px;
+    }
+    .meta-cell { min-width: 0; }
+    .meta-k {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .meta-v {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--ink-main);
+      margin-top: 2px;
+    }
+
+    /* Optical Reticle Frame + Before/After Slider */
+    .optical-frame {
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .optical-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 4px 10px 4px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--rule-outer);
+      margin-bottom: 12px;
+    }
+    .optical-bar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .dot-ok { width: 6px; height: 6px; border-radius: 50%; background: var(--sem-ok); flex-shrink: 0; }
+
+    .ba-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      border-radius: 3px;
+      border: 1px solid var(--rule-outer);
+      background: var(--bg-slot);
+      user-select: none;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+    .ba-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+    .ba-clip {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      clip-path: inset(0 52% 0 0);
+    }
+    .ba-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 48%;
+      width: 1px;
+      background: var(--accent-focus);
+      pointer-events: none;
+    }
+    .ba-handle {
+      position: absolute;
+      top: 50%;
+      left: 48%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--accent-focus);
+      color: var(--accent-focus);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+    .ba-tag {
+      position: absolute;
+      bottom: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 3px;
+      background: rgba(20, 21, 24, 0.86);
+      color: #EFECE6;
+      border: 1px solid rgba(200, 165, 110, 0.45);
+      pointer-events: none;
+    }
+    .ba-tag-l { left: 12px; }
+    .ba-tag-r { right: 12px; }
+    .ba-mobile-legend {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* Section 1: Architecture Diagram + 3 Pillars */
+    .svg-scroll {
+      margin-top: 22px;
+      background: var(--bg-panel);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 18px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .svg-scroll svg { display: block; width: 100%; min-width: 680px; height: auto; }
+    .mobile-hint {
+      display: none;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 8px;
+    }
+
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 22px;
+    }
+    .pillar-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--rule-outer);
+      border-top: 2px solid var(--rule-inner);
+      border-radius: var(--radius);
+      padding: 20px;
+      min-width: 0;
+    }
+    .pillar-card.accent { border-top-color: var(--accent-focus); }
+    .pillar-idx {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent-focus);
+      margin-bottom: 8px;
+      letter-spacing: 0.08em;
+    }
+    .pillar-card p { font-size: 14.5px; line-height: 1.72; }
+
+    /* Section 2: Interactive Contact-Sheet Gallery */
+    .plate-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 14px 0;
+    }
+    .plate-tab {
+      background: var(--bg-slot);
+      color: var(--ink-muted);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 7px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .plate-tab[aria-selected="true"] {
+      background: var(--bg-focus);
+      color: var(--ink-main);
+      border-color: var(--accent-focus);
+    }
+    .plate-stage {
+      background: var(--bg-panel);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .plate-img-wrap {
+      background: var(--bg-slot);
+      border: 1px solid var(--rule-outer);
+      border-radius: 3px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 300px;
+    }
+    .plate-img-wrap img {
+      display: block;
+      max-width: 100%;
+      max-height: 540px;
+      width: auto;
+      height: auto;
+    }
+    .plate-caption {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 12px;
+      margin-top: 12px;
+      border-top: 1px solid var(--rule-outer);
+      font-size: 14px;
+    }
+    .plate-cap-title { color: var(--ink-main); font-weight: 600; }
+    .plate-cap-spec { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); flex-shrink: 0; }
+
+    /* Section 3: Interactive Credits & gflow CLI Simulator */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 20px;
+      margin-top: 22px;
+    }
+    .calc-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 22px;
+      min-width: 0;
+    }
+    .ctrl-group { margin-bottom: 16px; }
+    .ctrl-group:last-child { margin-bottom: 0; }
+    .ctrl-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+    }
+    .ctrl-label strong { color: var(--ink-main); font-weight: 600; }
+    .seg-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .seg-opt {
+      background: var(--bg-slot);
+      color: var(--ink-muted);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 7px 11px;
+      cursor: pointer;
+    }
+    .seg-opt[aria-pressed="true"] {
+      background: var(--bg-focus);
+      color: var(--ink-main);
+      border-color: var(--accent-focus);
+    }
+    .seg-opt:disabled { opacity: 0.35; cursor: not-allowed; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-focus);
+      cursor: pointer;
+    }
+
+    .quote-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--rule-outer);
+      margin-bottom: 14px;
+    }
+    .quote-num {
+      font-family: var(--font-mono);
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--accent-focus);
+      line-height: 1;
+    }
+    .quote-unit { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); margin-left: 6px; }
+    .quote-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .qb-cell {
+      background: var(--bg-slot);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .qb-k { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+    .qb-v { font-family: var(--font-mono); font-size: 14px; color: var(--ink-main); margin-top: 3px; }
+
+    .cmd-box {
+      background: var(--bg-slot);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 14px;
+      min-width: 0;
+    }
+    .cmd-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .cmd-pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink-main);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+    }
+    .copy-mini {
+      background: var(--bg-focus);
+      color: var(--ink-main);
+      border: 1px solid var(--rule-inner);
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .copy-mini:hover { border-color: var(--accent-focus); }
+    .calc-note {
+      margin-top: 12px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      line-height: 1.65;
+    }
+
+    /* Section 4: Engineering Post-Mortems */
+    .pitfall-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 22px;
+    }
+    .pitfall-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 24px;
+      min-width: 0;
+    }
+    .pf-col { min-width: 0; }
+    .pf-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      border-radius: 3px;
+      margin-bottom: 8px;
+    }
+    .pf-tag-err { color: var(--sem-warn); border: 1px solid var(--sem-warn); }
+    .pf-tag-fix { color: var(--sem-ok); border: 1px solid var(--sem-ok); }
+    .pf-col p { font-size: 14.5px; line-height: 1.72; }
+    .inline-code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--bg-slot);
+      border: 1px solid var(--rule-outer);
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: var(--ink-main);
+    }
+
+    /* Section 5: Download & Install */
+    .dl-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 20px;
+      margin-top: 22px;
+    }
+    .dl-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 22px;
+      min-width: 0;
+    }
+    .dl-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--btn-solid-bg);
+      color: var(--btn-solid-ink);
+      border: 1px solid var(--btn-solid-border);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 10px 18px;
+      text-decoration: none;
+    }
+    .btn-primary:hover { opacity: 0.92; text-decoration: none; }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--bg-slot);
+      color: var(--ink-main);
+      border: 1px solid var(--rule-inner);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 10px 16px;
+      text-decoration: none;
+    }
+    .btn-ghost:hover { border-color: var(--accent-focus); text-decoration: none; }
+
+    .hash-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-slot);
+      border: 1px solid var(--rule-outer);
+      border-radius: var(--radius);
+      padding: 9px 12px;
+      min-width: 0;
+      margin-top: 12px;
+    }
+    .hash-lbl {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-focus);
+      flex-shrink: 0;
+    }
+    .hash-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-main);
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    footer {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px max(20px, env(safe-area-inset-left)) max(36px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-right));
+      border-top: 1px solid var(--rule-outer);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 16px; }
+
+    /* Mobile & iPhone Native Adaptation (<= 720px) */
+    .m-short { display: none; }
+    @media (max-width: 900px) {
+      .hero-top, .pillar-grid, .calc-grid, .pitfall-card, .dl-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 720px) {
+      .topbar { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+      .topbar-inner { height: 52px; gap: 8px; }
+      .m-full, .nav-link { display: none; }
+      .m-short { display: inline; }
+      .brand-title { font-size: 12px; letter-spacing: 0.1em; }
+      .theme-btn { padding: 4px 7px; font-size: 11px; }
+      .cta-top { padding: 5px 10px; font-size: 11.5px; }
+
+      main { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-bottom: 56px; }
+      section { padding: 38px 0; }
+      .hero { padding-top: 26px; }
+      h1 { font-size: clamp(26px, 7.6vw, 34px); }
+      .lead { font-size: 15.5px; }
+
+      .ba-handle { width: 26px; height: 26px; }
+      .ba-tag { display: none; }
+      .ba-mobile-legend { display: flex; }
+
+      .mobile-hint { display: block; }
+      .plate-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding-bottom: 6px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .plate-tab { scroll-snap-align: start; flex-shrink: 0; }
+      .plate-img-wrap { min-height: 190px; }
+      .plate-caption { flex-direction: column; gap: 4px; }
+
+      .quote-breakdown { grid-template-columns: 1fr; }
+      .dl-actions { flex-direction: column; }
+      .btn-primary, .btn-ghost { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="AGY Google Flow Studio">
+        <span class="brand-mark">F</span>
+        <span class="brand-title"><span class="m-full">AGY GOOGLE FLOW STUDIO</span><span class="m-short">FLOW STUDIO</span></span>
+        <span class="brand-ver m-full">v2.0.0</span>
+      </a>
+      <nav class="nav-actions" aria-label="主导航">
+        <a class="nav-link" href="#architecture">架构</a>
+        <a class="nav-link" href="#gallery">实景</a>
+        <a class="nav-link" href="#calculator">试算台</a>
+        <a class="nav-link" href="#pitfalls">排坑实录</a>
+        <div class="theme-seg" role="group" aria-label="切换暗亮皮肤">
+          <button class="theme-btn" id="btn-dark" type="button" aria-pressed="true">暗房</button>
+          <button class="theme-btn" id="btn-light" type="button" aria-pressed="false">宣纸</button>
+        </div>
+        <a class="cta-top" href="#download">下载</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot"></span>DARKROOM AUTOMATION SUITE · v2.0.0</div>
+          <h1>把 Google Flow 接进本地工作流</h1>
+          <p class="lead">
+            在网页里反复传参考图、切分辨率、等渲染再手工下载，做两条测试还行，做整部短片很快就会散架。这套套件把重绘后的 Borderless Atelier 侧边栏、<span class="inline-code">gflow</span> 批产命令行与本地 <span class="inline-code">video_kit.py</span> 抽帧质检装在了一起：单镜能顺手预览，多镜能带着预算上限断点续跑，最后直接落成可进 Premiere Pro CC 2018 的多轨工程。
+          </p>
+        </div>
+        <div class="hero-meta-strip">
+          <div class="meta-cell">
+            <div class="meta-k">视频默认主力</div>
+            <div class="meta-v">Omni 1.2 Flash · 1080p</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-k">超分上限</div>
+            <div class="meta-v">Image 4K · Video 4K</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-k">交付底片</div>
+            <div class="meta-v">原生 24fps + PR XML</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-k">发行包体积</div>
+            <div class="meta-v">1.93 MB (MIT)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Pixel-Aligned Dark / Light Comparison -->
+      <div class="optical-frame">
+        <div class="optical-bar">
+          <div class="optical-bar-left">
+            <span class="dot-ok"></span>
+            <span>BORDERLESS ATELIER · 1440×900 同视角暗/亮双主题实机对照</span>
+          </div>
+          <span id="ba-pct">48%</span>
+        </div>
+        <div class="ba-stage" id="ba-stage" role="slider" aria-label="左右拖动对比暗色与亮色工作台" aria-valuemin="8" aria-valuemax="92" aria-valuenow="48" tabindex="0">
+          <img src="./assets/studio-light-gallery.png" alt="Borderless Atelier 亮色宣纸工作台" />
+          <div class="ba-clip" id="ba-clip">
+            <img src="./assets/studio-dark-gallery.png" alt="Borderless Atelier 暗色画廊工作台" />
+          </div>
+          <div class="ba-divider" id="ba-divider"></div>
+          <div class="ba-handle" id="ba-handle" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M5 4L2 8l3 4M11 4l3 4-3 4" />
+            </svg>
+          </div>
+          <span class="ba-tag ba-tag-l">暗色画廊 · Dark</span>
+          <span class="ba-tag ba-tag-r">暖调纸面 · Light</span>
+        </div>
+        <div class="ba-mobile-legend">
+          <span>← 左：暗色画廊</span>
+          <span>拖动中线对照</span>
+          <span>右：暖调纸面 →</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Architecture -->
+    <section id="architecture">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>01 · SYSTEM ARCHITECTURE</div>
+      <h2>三层分工：各管一段，不互相打架</h2>
+      <p class="lead">
+        以前在 Antigravity 里用 Flow，最烦两件事：一是侧边栏只适合点单条、跑十个镜头根本没法管预算和续跑；二是 MCP 后台常驻的无头浏览器会占住本地配置目录锁，和终端脚本撞车。v2.0.0 把整个链路拆成职责清楚的三层，并在 MCP 侧补上了安全释放工具 <span class="inline-code">flow_release_browser</span>。
+      </p>
+
+      <div class="svg-scroll" aria-label="三层架构示意图">
+        <svg viewBox="0 0 920 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Layer 1 -->
+          <rect x="12" y="24" width="262" height="172" rx="4" stroke="currentColor" stroke-opacity="0.34" fill="var(--bg-slot)" />
+          <line x1="12" y1="62" x2="274" y2="62" stroke="var(--accent-focus)" stroke-opacity="0.7" />
+          <text x="28" y="48" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="12">01 · MCP SIDE-PANE</text>
+          <text x="28" y="92" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="16" font-weight="600">Borderless Atelier UI</text>
+          <text x="28" y="118" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">open_studio · flow_generate</text>
+          <text x="28" y="138" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">flow_upscale (1080p / 4K)</text>
+          <text x="28" y="158" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">flow_release_browser</text>
+          <text x="28" y="180" fill="var(--ink-faint)" font-family="Noto Serif SC, serif" font-size="11.5">适合单条生图、实时查分与播片</text>
+
+          <!-- Arrow 1->2 -->
+          <line x1="274" y1="110" x2="328" y2="110" stroke="var(--accent-focus)" stroke-width="1.4" />
+          <path d="M322 105L329 110L322 115" stroke="var(--accent-focus)" stroke-width="1.4" fill="none" />
+
+          <!-- Layer 2 -->
+          <rect x="329" y="24" width="262" height="172" rx="4" stroke="var(--accent-focus)" stroke-opacity="0.75" fill="var(--bg-slot)" />
+          <line x1="329" y1="62" x2="591" y2="62" stroke="var(--accent-focus)" stroke-opacity="0.7" />
+          <text x="345" y="48" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="12">02 · AUTOMATION CLI</text>
+          <text x="345" y="92" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="16" font-weight="600">gflow 声明式批产引擎</text>
+          <text x="345" y="118" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">batch --dry-run / --resume</text>
+          <text x="345" y="138" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">$id 首尾帧串联 · specHash</text>
+          <text x="345" y="158" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">--max-total-credits 预算闸</text>
+          <text x="345" y="180" fill="var(--ink-faint)" font-family="Noto Serif SC, serif" font-size="11.5">退出码 0/2/10/11/12 稳定接管</text>
+
+          <!-- Arrow 2->3 -->
+          <line x1="591" y1="110" x2="645" y2="110" stroke="var(--accent-focus)" stroke-width="1.4" />
+          <path d="M639 105L646 110L639 115" stroke="var(--accent-focus)" stroke-width="1.4" fill="none" />
+
+          <!-- Layer 3 -->
+          <rect x="646" y="24" width="262" height="172" rx="4" stroke="currentColor" stroke-opacity="0.34" fill="var(--bg-slot)" />
+          <line x1="646" y1="62" x2="908" y2="62" stroke="var(--accent-aux)" stroke-opacity="0.8" />
+          <text x="662" y="48" fill="var(--accent-aux)" font-family="AGYCode, monospace" font-size="12">03 · LOCAL POST-PROD</text>
+          <text x="662" y="92" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="16" font-weight="600">diffusion-video-maker</text>
+          <text x="662" y="118" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">video_kit.py qa-strip 5/8/10</text>
+          <text x="662" y="138" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">export-pr-xml (CC 2018 Stereo)</text>
+          <text x="662" y="158" fill="var(--ink-muted)" font-family="AGYCode, monospace" font-size="11.5">validate --plan 抽帧/脱机硬检</text>
+          <text x="662" y="180" fill="var(--ink-faint)" font-family="Noto Serif SC, serif" font-size="11.5">粗剪 MP4 + 多轨 XML + 原片三轨</text>
+        </svg>
+      </div>
+      <div class="mobile-hint">← 左右滑动查看完整架构图 →</div>
+
+      <div class="pillar-grid">
+        <div class="pillar-card">
+          <div class="pillar-idx">LAYER 01 · SIDE-PANE</div>
+          <h3>无边界画廊与实时报价</h3>
+          <p>砍掉旧版层层叠叠的表单抽屉，把主画布全部还给成品网格。底部浮窗里改模型、时长或 4K 超分时，右侧立即刷新精准积分，不用提交后才发现超支。</p>
+        </div>
+        <div class="pillar-card accent">
+          <div class="pillar-idx">LAYER 02 · GFLOW CLI</div>
+          <h3>改首帧自动级联重跑</h3>
+          <p>清单里的视频镜头可以通过 <span class="inline-code">$first_frame</span> 直接引用前置生图产物。<span class="inline-code">batch-runner.mjs</span> 为每条任务计算 <span class="inline-code">specHash</span>，你只改某张首帧时，后续依赖镜头会自动失效重拍，其余镜头原地跳过。</p>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-idx">LAYER 03 · VIDEO_KIT</div>
+          <h3>睁眼验片与防脱机交接</h3>
+          <p>视频下载后先由 <span class="inline-code">qa-strip</span> 按时长自动抽 5 / 8 / 10 帧排成暗房胶片条，把换脸、多长假手或首尾倒置拦在交付前；定版后再一键出粗剪与 Premiere CC 2018 立体声 XML。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Contact-Sheet Gallery -->
+    <section id="gallery">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>02 · LIVE CONTACT SHEET</div>
+      <h2>实机印样：从宽屏画廊到暗房验片条</h2>
+      <p class="lead">
+        下方六张均来自本机真实渲染页面与 <span class="inline-code">video_kit.py</span> 实测输出（已脱敏，不含个人路径与实拍人像）。点选标签可切看不同布局与质检视图。
+      </p>
+
+      <div class="plate-tabs" role="tablist" aria-label="实景图切换">
+        <button class="plate-tab" role="tab" aria-selected="true" data-plate="0" type="button">01 · 暗色画廊</button>
+        <button class="plate-tab" role="tab" aria-selected="false" data-plate="1" type="button">02 · 暖调纸面</button>
+        <button class="plate-tab" role="tab" aria-selected="false" data-plate="2" type="button">03 · Omni 4K 时长条</button>
+        <button class="plate-tab" role="tab" aria-selected="false" data-plate="3" type="button">04 · 无边灯箱工具坞</button>
+        <button class="plate-tab" role="tab" aria-selected="false" data-plate="4" type="button">05 · 窄栏侧边模式</button>
+        <button class="plate-tab" role="tab" aria-selected="false" data-plate="5" type="button">06 · 暗房抽帧胶片条</button>
+      </div>
+
+      <div class="plate-stage">
+        <div class="plate-img-wrap">
+          <img id="plate-img" src="./assets/studio-dark-gallery.png" alt="Borderless Atelier 暗色画廊" />
+        </div>
+        <div class="plate-caption">
+          <div class="plate-cap-title" id="plate-title">Borderless Atelier 暗色画廊与原生 4K 超分进度卡</div>
+          <div class="plate-cap-spec" id="plate-spec">1440×900 · Dark Theme · Live Queue</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Interactive Credits & gflow CLI Calculator -->
+    <section id="calculator">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>03 · BUDGET &amp; CLI BENCH</div>
+      <h2>积分预算与 <span class="inline-code">gflow</span> 命令试算台</h2>
+      <p class="lead">
+        Google Flow 的计费细节藏在网页二级菜单里：Nano Banana 2K 生图与 Omni/Veo 的 <span class="inline-code">1080p</span> 超分都是 <strong>0 额外积分</strong>，只有开到视频 <span class="inline-code">4K</span> 才会按条加收 <strong>50 积分</strong>。下面直接点参数，右侧同步算出总积分和可直接复制的命令行。
+      </p>
+
+      <div class="calc-grid">
+        <div class="calc-panel">
+          <div class="ctrl-group">
+            <div class="ctrl-label"><span>模型与媒介</span><strong id="lbl-model">Omni 1.2 Flash</strong></div>
+            <div class="seg-row" id="grp-model">
+              <button class="seg-opt" type="button" data-val="omni" aria-pressed="true">Omni 1.2 Flash (视频)</button>
+              <button class="seg-opt" type="button" data-val="veo" aria-pressed="false">Veo 3.1 Lite (低耗)</button>
+              <button class="seg-opt" type="button" data-val="nb3" aria-pressed="false">Nano Banana 3 (图片)</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-label"><span>目标分辨率（含自动两段超分）</span><strong id="lbl-res">1080p</strong></div>
+            <div class="seg-row" id="grp-res">
+              <button class="seg-opt" type="button" data-val="720p" aria-pressed="false">720p</button>
+              <button class="seg-opt" type="button" data-val="1080p" aria-pressed="true">1080p (0 积分超分)</button>
+              <button class="seg-opt" type="button" data-val="4k" aria-pressed="false">4K (+50 积分/条)</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group" id="row-dur">
+            <div class="ctrl-label"><span>单镜时长</span><strong id="lbl-dur">5 秒</strong></div>
+            <input id="rng-dur" type="range" min="3" max="15" step="1" value="5" aria-label="视频时长秒数" />
+          </div>
+
+          <div class="ctrl-group" id="row-frames">
+            <div class="ctrl-label"><span>关键帧控制</span><strong id="lbl-frames">首尾双帧一镜到底</strong></div>
+            <div class="seg-row" id="grp-frames">
+              <button class="seg-opt" type="button" data-val="dual" aria-pressed="true">首尾双帧 (Start → End)</button>
+              <button class="seg-opt" type="button" data-val="single" aria-pressed="false">单首帧 (Start)</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-label"><span>画幅比例 · 批量条数</span><strong id="lbl-count">16:9 · 1 条</strong></div>
+            <div class="seg-row" style="margin-bottom: 10px;" id="grp-ratio">
+              <button class="seg-opt" type="button" data-val="16:9" aria-pressed="true">16:9 横屏</button>
+              <button class="seg-opt" type="button" data-val="9:16" aria-pressed="false">9:16 竖屏</button>
+            </div>
+            <input id="rng-count" type="range" min="1" max="8" step="1" value="1" aria-label="生成条数" />
+          </div>
+        </div>
+
+        <div class="calc-panel">
+          <div class="quote-head">
+            <div>
+              <span class="quote-num" id="q-total">15</span>
+              <span class="quote-unit">credits</span>
+            </div>
+            <span class="inline-code" id="q-badge">安全预算 · 1080p 免费</span>
+          </div>
+
+          <div class="quote-breakdown">
+            <div class="qb-cell">
+              <div class="qb-k">基础渲染</div>
+              <div class="qb-v" id="q-base">15 积分</div>
+            </div>
+            <div class="qb-cell">
+              <div class="qb-k">原生超分</div>
+              <div class="qb-v" id="q-up">0 积分</div>
+            </div>
+            <div class="qb-cell">
+              <div class="qb-k">输出帧率</div>
+              <div class="qb-v" id="q-fps">24fps 原生</div>
+            </div>
+          </div>
+
+          <div class="cmd-box">
+            <div class="cmd-head">
+              <span>READY-TO-RUN GFLOW CLI</span>
+              <button class="copy-mini" id="btn-copy-cmd" type="button">复制命令</button>
+            </div>
+            <pre class="cmd-pre" id="q-cmd"></pre>
+          </div>
+          <p class="calc-note" id="q-note"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Engineering Post-Mortems -->
+    <section id="pitfalls">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>04 · FIELD POST-MORTEMS</div>
+      <h2>实拍踩穿的三道坑与根因修法</h2>
+      <p class="lead">
+        这三处改造都不是看代码猜出来的，而是连续实拍复杂首尾双帧镜头、逐帧看片后一条条挖出根因改死的。
+      </p>
+
+      <div class="pitfall-list">
+        <article class="pitfall-card">
+          <div class="pf-col">
+            <span class="pf-tag pf-tag-err">故障现场 · N-1 串槽偏移</span>
+            <h3>传首帧绑旧图，传尾帧绑首帧</h3>
+            <p>实拍双帧视频时，连续几次都发现成片倒着播或者首帧变成了上一次任务的图。抓拍 Flow 弹窗后真相大白：Google Flow 上传新图后，会把新素材插在左侧列表第 0 行但保持<strong>未选中</strong>，右侧预览区与 <span class="inline-code">.asset-item-active</span> 依然停在第 1 行的旧图上；旧驱动抢先点 <span class="inline-code">Add to prompt</span>，导致每次都固定慢一拍选错图。</p>
+          </div>
+          <div class="pf-col">
+            <span class="pf-tag pf-tag-fix">底层改造 · flow-driver.mjs</span>
+            <h3>锚点下移锁第 0 行，提交前校验双帧顺序</h3>
+            <p>重写 <span class="inline-code">uploadSingleFileViaTrigger</span>：上传前先等抽屉顶项缩略图加载完记下锚点 URL；<span class="inline-code">maseQ</span> 返回后严格确认旧锚点下移至少 1 格，先显式点选第 0 行新项让预览切换，再点击 <span class="inline-code">Add to prompt</span>。最后在提交生成前核对输入框两张预览图各不相同且顺位未反，不通过直接中止不扣积分。</p>
+          </div>
+        </article>
+
+        <article class="pitfall-card">
+          <div class="pf-col">
+            <span class="pf-tag pf-tag-err">故障现场 · 异步接口捕获错位</span>
+            <h3>Nano Banana 3 切到 Z9cAtf 后误抓参考图</h3>
+            <p>Google Flow 将图片生成迁移至新异步 RPC <span class="inline-code">Z9cAtf</span> 后，响应体与轮询帧里常回显刚附上的参考图 UUID。如果直接按旧正则捞第一个 UUID，程序会把用户传上去的参考图当成新成品下载下来，既没报错又拿错图。</p>
+          </div>
+          <div class="pf-col">
+            <span class="pf-tag pf-tag-fix">底层改造 · 全量 UUID 隔离黑名单</span>
+            <h3>预建三层黑名单，只收真正新产出</h3>
+            <p>将 <span class="inline-code">Z9cAtf</span> 加入图片提交追踪集合，并在点击生成前把当前页面所有已有 DOM 图片 URL、提示框附件缩略图 UUID 以及 <span class="inline-code">maseQ</span> 返回的全部非项目 UUID 全部写入排除集合；捕获阶段严格跳过任何黑名单成员，确保落盘文件 100% 是本次新图。</p>
+          </div>
+        </article>
+
+        <article class="pitfall-card">
+          <div class="pf-col">
+            <span class="pf-tag pf-tag-err">故障现场 · 插中间帧与假拉帧抽帧</span>
+            <h3>强拆两段拼接加慢放，手机高刷屏一眼发顿</h3>
+            <p>为了强控极端变形，我们曾试过把 5 秒单镜拆成「首 → 中间帧 → 尾」两段微溶拼合，再配合 <span class="inline-code">0.82x</span> 慢放与 FFmpeg 硬复制帧拉到 <span class="inline-code">30fps</span>。结果在手机屏幕上一放就露馅：接缝有 3 帧叠影，跌破 24fps 后再复制帧更产生肉眼可见的周期性抽帧卡顿。</p>
+          </div>
+          <div class="pf-col">
+            <span class="pf-tag pf-tag-fix">规范与工程双锁 · 废除插中间帧法</span>
+            <h3>一镜到底原帧率直出 + validate 抽帧拦截</h3>
+            <p>修净插件串槽 Bug 后，同一道高难度原地变形直接用纯正向首尾双帧一镜到底 5 秒直出，丝滑度反超分段拼接。现已从技能手册中彻底删除插中间帧法，立死原生 <span class="inline-code">24fps</span> 直出铁律，并在 <span class="inline-code">video_kit.py validate --plan</span> 里对 <span class="inline-code">speed &lt; 0.95</span> 或 <span class="inline-code">24→30</span> 无光流硬拉帧直接触发告警。</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 5: Download & Install -->
+    <section id="download">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>05 · RELEASE &amp; INSTALL</div>
+      <h2>下载 v2.0.0 发行包与本地安装</h2>
+      <p class="lead">
+        压缩包已包含编译好的侧边栏 <span class="inline-code">studio.html</span>、完整脱敏插件与自包含 <span class="inline-code">diffusion-video-maker</span> 技能包，解压后运行一行脚本即完成注册与 <span class="inline-code">gflow</span> 链接。
+      </p>
+
+      <div class="dl-grid">
+        <div class="dl-card">
+          <h3>agy-google-flow-studio-v2.0.0.zip</h3>
+          <p style="font-size: 14.5px; color: var(--ink-muted);">
+            体积 <strong>1.93 MB</strong>（2,024,501 bytes） · 含 56 个源码与文档文件 · 零 Cookie / 零个人路径脱敏审计通过
+          </p>
+          <div class="dl-actions">
+            <a class="btn-primary" href="https://github.com/systemsssx/agy-google-flow-studio/releases/download/v2.0.0/agy-google-flow-studio-v2.0.0.zip">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 2v8m0 0l-3-3m3 3l3-3M2.5 13.5h11"/></svg>
+              下载发行包 (.zip)
+            </a>
+            <a class="btn-ghost" href="https://github.com/systemsssx/agy-google-flow-studio/releases/tag/v2.0.0">
+              Release 说明与校验文件
+            </a>
+          </div>
+          <div class="hash-bar">
+            <span class="hash-lbl">SHA256</span>
+            <span class="hash-text" id="sha-val">11E0668655ADB516813C36AA8FA76947CEEC24DA10A03E9D6CA1B02E8A93DCFC</span>
+            <button class="copy-mini" id="btn-copy-sha" type="button">复制</button>
+          </div>
+          <p style="margin-top: 12px; font-size: 13px; color: var(--ink-muted);">
+            安全边界：登录、二次验证与人机校验均停下交由用户在独立 Chrome 窗口手动完成，会话数据仅存在本机持久化目录中。
+          </p>
+        </div>
+
+        <div class="dl-card">
+          <h3>三步完成部署与首拍</h3>
+          <div class="cmd-box" style="margin-top: 12px;">
+            <div class="cmd-head">
+              <span>WINDOWS (POWERSHELL) / MACOS &amp; LINUX</span>
+              <button class="copy-mini" id="btn-copy-install" type="button">复制</button>
+            </div>
+            <pre class="cmd-pre" id="install-cmd"># 1. 解压发行包后安装插件、技能并链接 gflow
+.\install.ps1
+# (macOS / Linux: chmod +x ./install.sh &amp;&amp; ./install.sh)
+
+# 2. 环境体检并在本机独立窗口登录一次 Google Flow
+gflow doctor
+gflow login
+
+# 3. 验证本地视频质检工具依赖 (Python 3.10+ / Pillow / ffmpeg)
+python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>AGY Google Flow Studio v2.0.0 · MIT License · Upstream base credited to LanceHE6/agy-google-flow</div>
+    <div class="foot-links">
+      <a href="https://github.com/systemsssx/agy-google-flow-studio">GitHub 仓库</a>
+      <a href="https://github.com/systemsssx/agy-google-flow-studio/releases/tag/v2.0.0">Releases</a>
+      <a href="https://github.com/systemsssx/agy-google-flow-studio/discussions">Discussions</a>
+      <a href="https://github.com/systemsssx/agy-google-flow-studio/blob/main/README_EN.md">English README</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // 1. Dark / Light Theme Toggle
+      const root = document.documentElement;
+      const btnDark = document.getElementById("btn-dark");
+      const btnLight = document.getElementById("btn-light");
+      function applyTheme(mode) {
+        root.setAttribute("data-theme", mode);
+        btnDark.setAttribute("aria-pressed", mode === "dark" ? "true" : "false");
+        btnLight.setAttribute("aria-pressed", mode === "light" ? "true" : "false");
+        try { localStorage.setItem("agfs_theme", mode); } catch (_) {}
+      }
+      try {
+        const saved = localStorage.getItem("agfs_theme");
+        if (saved === "light" || saved === "dark") applyTheme(saved);
+      } catch (_) {}
+      btnDark.addEventListener("click", () => applyTheme("dark"));
+      btnLight.addEventListener("click", () => applyTheme("light"));
+
+      // 2. Hero Dark/Light Comparison Slider
+      const stage = document.getElementById("ba-stage");
+      const clip = document.getElementById("ba-clip");
+      const divider = document.getElementById("ba-divider");
+      const handle = document.getElementById("ba-handle");
+      const pctLabel = document.getElementById("ba-pct");
+      let pct = 48;
+      function setSlider(nextPct) {
+        pct = Math.max(8, Math.min(92, Math.round(nextPct)));
+        clip.style.clipPath = "inset(0 " + (100 - pct) + "% 0 0)";
+        divider.style.left = pct + "%";
+        handle.style.left = pct + "%";
+        pctLabel.textContent = pct + "%";
+        stage.setAttribute("aria-valuenow", String(pct));
+      }
+      function pointerToPct(clientX) {
+        const rect = stage.getBoundingClientRect();
+        return ((clientX - rect.left) / Math.max(1, rect.width)) * 100;
+      }
+      let dragging = false;
+      stage.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        stage.setPointerCapture(e.pointerId);
+        setSlider(pointerToPct(e.clientX));
+      });
+      stage.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        setSlider(pointerToPct(e.clientX));
+      });
+      stage.addEventListener("pointerup", () => { dragging = false; });
+      stage.addEventListener("pointercancel", () => { dragging = false; });
+      stage.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") { e.preventDefault(); setSlider(pct - 4); }
+        if (e.key === "ArrowRight") { e.preventDefault(); setSlider(pct + 4); }
+      });
+
+      // 3. Contact-Sheet Gallery Tabs
+      const plates = [
+        {
+          src: "./assets/studio-dark-gallery.png",
+          alt: "Borderless Atelier 暗色画廊",
+          title: "Borderless Atelier 暗色画廊与原生 4K 超分进度卡",
+          spec: "1440×900 · Dark Theme · Live Queue"
+        },
+        {
+          src: "./assets/studio-light-gallery.png",
+          alt: "Borderless Atelier 暖调宣纸主题",
+          title: "同构暖调纸面皮肤，日间强光环境下文字对比依然克制清晰",
+          spec: "1440×900 · Light Theme · Synchronized Tokens"
+        },
+        {
+          src: "./assets/studio-video-4k.png",
+          alt: "Omni 1.2 Flash 4K 视频参数浮窗",
+          title: "Omni 1.2 Flash 3–15s 精准时长滑条与 4K 超分实时报价 (74 积分)",
+          spec: "1440×900 · Video Mode · 4K Native Upscale"
+        },
+        {
+          src: "./assets/studio-lightbox.png",
+          alt: "无边灯箱与快捷动作坞",
+          title: "全屏灯箱底部集成 4K 超分、设为参考图、尾帧绑定与一键复用",
+          spec: "1440×900 · Lightbox Action Dock"
+        },
+        {
+          src: "./assets/studio-narrow-sidebar.png",
+          alt: "窄栏侧边模式",
+          title: "420px 窄侧边栏自适应两列网格，与主编辑区并行无横滑溢出",
+          spec: "420×840 · Side-Pane Adaptive · Veo 3.1 Lite"
+        },
+        {
+          src: "./assets/videokit_qa_strip_demo.png",
+          alt: "video_kit.py 暗房抽帧质检胶片条",
+          title: "video_kit.py 自动生成的 1080p 暗房质检胶片条（含帧率、编码与响度体检）",
+          spec: "1920×1080 · 24.00 fps · 48000Hz Stereo Audit"
+        }
+      ];
+      const plateTabs = Array.from(document.querySelectorAll(".plate-tab"));
+      const plateImg = document.getElementById("plate-img");
+      const plateTitle = document.getElementById("plate-title");
+      const plateSpec = document.getElementById("plate-spec");
+      plateTabs.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-plate"));
+          const item = plates[idx];
+          if (!item) return;
+          plateTabs.forEach((b) => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+          plateImg.src = item.src;
+          plateImg.alt = item.alt;
+          plateTitle.textContent = item.title;
+          plateSpec.textContent = item.spec;
+        });
+      });
+
+      // 4. Interactive Credits & gflow CLI Calculator
+      const state = {
+        model: "omni",
+        res: "1080p",
+        dur: 5,
+        frames: "dual",
+        ratio: "16:9",
+        count: 1
+      };
+      const elModel = document.getElementById("lbl-model");
+      const elRes = document.getElementById("lbl-res");
+      const elDur = document.getElementById("lbl-dur");
+      const elFrames = document.getElementById("lbl-frames");
+      const elCount = document.getElementById("lbl-count");
+      const rowDur = document.getElementById("row-dur");
+      const rowFrames = document.getElementById("row-frames");
+      const grpRes = document.getElementById("grp-res");
+      const rngDur = document.getElementById("rng-dur");
+      const rngCount = document.getElementById("rng-count");
+
+      const qTotal = document.getElementById("q-total");
+      const qBadge = document.getElementById("q-badge");
+      const qBase = document.getElementById("q-base");
+      const qUp = document.getElementById("q-up");
+      const qFps = document.getElementById("q-fps");
+      const qCmd = document.getElementById("q-cmd");
+      const qNote = document.getElementById("q-note");
+
+      function renderResButtons() {
+        const opts = state.model === "nb3"
+          ? [
+              { val: "1k", label: "1K (0 积分)" },
+              { val: "2k", label: "2K (0 积分推荐)" },
+              { val: "4k", label: "4K (原生超分)" }
+            ]
+          : [
+              { val: "720p", label: "720p" },
+              { val: "1080p", label: "1080p (0 积分超分)" },
+              { val: "4k", label: "4K (+50 积分/条)" }
+            ];
+        if (!opts.some((o) => o.val === state.res)) {
+          state.res = state.model === "nb3" ? "2k" : "1080p";
+        }
+        grpRes.innerHTML = "";
+        opts.forEach((o) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "seg-opt";
+          b.textContent = o.label;
+          b.setAttribute("aria-pressed", state.res === o.val ? "true" : "false");
+          b.addEventListener("click", () => {
+            state.res = o.val;
+            renderCalc();
+          });
+          grpRes.appendChild(b);
+        });
+      }
+
+      function renderCalc() {
+        renderResButtons();
+        const isImg = state.model === "nb3";
+        rowDur.style.display = isImg ? "none" : "block";
+        rowFrames.style.display = isImg ? "none" : "block";
+
+        if (state.model === "veo") {
+          rngDur.min = "4"; rngDur.max = "8"; rngDur.step = "2";
+          if (![4, 6, 8].includes(state.dur)) state.dur = 6;
+          rngDur.value = String(state.dur);
+        } else if (state.model === "omni") {
+          rngDur.min = "3"; rngDur.max = "15"; rngDur.step = "1";
+          state.dur = Math.max(3, Math.min(15, state.dur));
+          rngDur.value = String(state.dur);
+        }
+
+        const modelNames = { omni: "Omni 1.2 Flash", veo: "Veo 3.1 - Lite", nb3: "Nano Banana 3" };
+        elModel.textContent = modelNames[state.model];
+        elRes.textContent = state.res.toUpperCase();
+        elDur.textContent = state.dur + " 秒";
+        elFrames.textContent = state.frames === "dual" ? "首尾双帧一镜到底" : "单首帧起镜";
+        elCount.textContent = state.ratio + " · " + state.count + " 条";
+
+        let perBase = 0;
+        let perUp = 0;
+        if (state.model === "nb3") {
+          perBase = 0;
+          perUp = 0;
+        } else if (state.model === "omni") {
+          perBase = state.dur * 3; // 3 credits / sec at 720p native
+          perUp = state.res === "4k" ? 50 : 0;
+        } else {
+          // Veo 3.1 Lite: ~5 credits flat per 4/6/8s clip
+          perBase = 5;
+          perUp = state.res === "4k" ? 50 : 0;
+        }
+
+        const totalBase = perBase * state.count;
+        const totalUp = perUp * state.count;
+        const total = totalBase + totalUp;
+
+        qTotal.textContent = String(total);
+        qBase.textContent = totalBase + " 积分";
+        qUp.textContent = totalUp + " 积分";
+        qFps.textContent = isImg ? "静态 2K/4K JPG" : "24fps 原生 CFR";
+
+        if (isImg) {
+          qBadge.textContent = "0 积分静态锁盘";
+          qCmd.textContent =
+            'gflow img "Sunlit timber workshop, 35mm film grain, locked-off frame" ' +
+            "--model nb3 --ratio " + state.ratio + " --res " + state.res +
+            (state.count > 1 ? " --count " + state.count : "") +
+            ' --out assets/keyframe_' + state.res + '.jpg --json';
+          qNote.textContent = "建议正式投产视频前，先用 0 积分 Nano Banana 3 把角色定妆、首帧与对齐尾帧全部锁死并目检过关。";
+        } else {
+          qBadge.textContent = state.res === "4k" ? "含 4K 精选超分" : "1080p 零额外超分";
+          const frameFlags = state.frames === "dual"
+            ? "--mode frames --start assets/first_frame.jpg --end assets/end_frame.jpg "
+            : "--mode frames --start assets/first_frame.jpg ";
+          const cap = perBase + perUp;
+          qCmd.textContent =
+            'gflow vid "Locked-off 35mm shot, smooth continuous motion from frame 1, pure dry ambience, no music" ' +
+            "--model " + state.model + " " + frameFlags +
+            "--ratio " + state.ratio + " --res " + state.res +
+            " --dur " + state.dur +
+            (state.count > 1 ? " --count " + state.count : "") +
+            " --max-credits " + (cap * state.count) +
+            ' --out shots/shot_01_' + state.res + '.mp4 --json';
+          qNote.textContent = state.res === "4k"
+            ? "视频 4K 超分每条加收 50 积分。建议先用 0 额外积分的 1080p 批量验片定版，仅对入选镜头用 gflow upscale <jobId> --res 4k 精准升频。"
+            : "Omni / Veo 原生输出 24fps，1080p 超分不收额外积分；成片建议保持原生 24fps 直出，避免慢放或无光流硬拉 30fps 产生抽帧卡顿。";
+        }
+      }
+
+      document.querySelectorAll("#grp-model .seg-opt").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.model = b.getAttribute("data-val");
+          document.querySelectorAll("#grp-model .seg-opt").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+          renderCalc();
+        });
+      });
+      document.querySelectorAll("#grp-frames .seg-opt").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.frames = b.getAttribute("data-val");
+          document.querySelectorAll("#grp-frames .seg-opt").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+          renderCalc();
+        });
+      });
+      document.querySelectorAll("#grp-ratio .seg-opt").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.ratio = b.getAttribute("data-val");
+          document.querySelectorAll("#grp-ratio .seg-opt").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+          renderCalc();
+        });
+      });
+      rngDur.addEventListener("input", () => { state.dur = Number(rngDur.value); renderCalc(); });
+      rngCount.addEventListener("input", () => { state.count = Number(rngCount.value); renderCalc(); });
+      renderCalc();
+
+      // 5. Copy Helpers
+      function bindCopy(btnId, getText) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        const orig = btn.textContent;
+        btn.addEventListener("click", async () => {
+          const text = getText();
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = "已复制";
+            setTimeout(() => { btn.textContent = orig; }, 1600);
+          } catch (_) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            btn.textContent = "已复制";
+            setTimeout(() => { btn.textContent = orig; }, 1600);
+          }
+        });
+      }
+      bindCopy("btn-copy-cmd", () => qCmd.textContent);
+      bindCopy("btn-copy-sha", () => document.getElementById("sha-val").textContent.trim());
+      bindCopy("btn-copy-install", () => document.getElementById("install-cmd").textContent);
+    })();
+  </script>
+</body>
+</html>

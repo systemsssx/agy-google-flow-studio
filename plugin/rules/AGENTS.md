@@ -1,0 +1,11 @@
+# Google Flow Studio 插件规则
+
+- 与 Google Flow 交互时，交互式单条生图/生视频与侧边栏画廊优先调用 `google-flow_studio` MCP 工具（`flow_get_account_status`、`flow_generate`、`flow_upscale`、`flow_get_job`、`flow_cancel_job`、`flow_list_models`、`flow_release_browser`、`open_studio`）；批量资产/分镜流水线、`$id` 首尾帧串联、定向导出到项目目录、断点续跑与拼版校样优先调用全局命令行 `gflow` CLI（详见 `google-flow` skill）。
+- 当用户说「打开 Google Flow」「用 Flow 生图 / 生视频」或询问账号、积分与队列状态时，遵循 `google-flow` skill，使用上述直接 MCP 工具并按需调用 `open_studio` 打开或刷新侧边栏工作台。
+- **对话内直接回显生成结果**：
+  - **图片生成完成**：先调用 `open_studio({ focusJobId: job.id })` 同步画廊，再将每张生成的本地图片复制到当前对话的 artifact 目录（`<appDataDir>/brain/<conversation-id>/`），在回复中用 `![生成结果](/绝对路径/文件名)` **直接内联显示到聊天栏**，并附带原始输出文件的 `file://` 可点击链接、使用模型与消耗积分。
+  - **视频生成完成**：立即调用 `open_studio({ focusJobId: job.id })` 在侧边栏聚焦对应视频方便直接播放，同时在聊天栏回复视频文件的 `file://` 可点击链接、模型/时长参数与消耗积分。
+- 当用户消息包含 `[google-flow-action:login]`、`[google-flow-action:check_login]` 或 `[google-flow-action:generate]` 时，必须先阅读并严格遵循 `google-flow` skill 的对应流程：
+  - `[google-flow-action:login]` / `[google-flow-action:check_login]`：调用 `flow_get_account_status({ refresh: true })` 检查持久化会话与实时积分，并同步 `open_studio`；若未登录或会话受阻，引导用户在侧边栏「账号 / Cookie」面板使用「独立窗口登录」或导入本地浏览器 Cookie 后再次检测。
+  - `[google-flow-action:generate]`（如侧边栏「AI 润色并生成」触发）：保留用户原意，按需将中文提示词润色/翻译为清晰的英文 `optimizedPrompt`，再调用 `flow_generate({ ..., wait: true })` 执行真实生成；若返回 `timedOutWhileWaiting: true`（常见于较长的视频渲染），轮询 `flow_get_job({ jobId })` 直至任务完成或失败，并按上述规则在聊天栏回显结果。
+- 严格安全边界：遇到登录墙（`AUTH_REQUIRED`）、二次验证、账号选择（`NEEDS_ATTENTION`）、交互式 CAPTCHA 或 `PUBLIC_ERROR_UNUSUAL_ACTIVITY`（`CAPTCHA_OR_CHALLENGE`）时，**必须立即停止并提示用户手动完成验证或重新导入 Cookie，绝不尝试绕过**；严禁在日志、状态文件或回复中输出原始 Cookie / Token。

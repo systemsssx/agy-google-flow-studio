@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: GitHub Discussions
+    url: https://github.com/systemsssx/agy-google-flow-studio/discussions
+    about: Ask workflow questions, share prompts, or discuss model routing
+  - name: Project Showcase & Documentation
+    url: https://systemsssx.github.io/agy-google-flow-studio/
+    about: Read the visual showcase blog, budget calculator, and installation guide

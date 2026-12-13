@@ -1,0 +1,34 @@
+# Local workspace & project tracker files (never push)
+01_项目过程记录.md
+02_项目全局总结.md
+03_文件分类与清理清单.md
+
+# Release artifacts & build outputs
+dist/
+_tmp_*/
+*.zip
+*.tar.gz
+
+# Dependencies & runtime caches
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Browser profiles, credentials & personal media outputs
+chrome-profile/
+outputs/
+state.json
+.state.json
+*.cookies.json
+.env
+.env.*
+
+# Heavy un-subsetted fonts (>15 MB)
+NotoSerifSC-VF.ttf
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log

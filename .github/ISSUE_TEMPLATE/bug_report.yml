@@ -1,0 +1,36 @@
+name: Bug Report
+description: Report a bug in Google Flow Studio MCP, gflow CLI, or video_kit.py
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Google Flow Studio UI / MCP Server
+        - gflow CLI / batch-runner
+        - flow-driver (Playwright / RPC / Start-End Frames)
+        - diffusion-video-maker skill / video_kit.py
+        - Installer (install.ps1 / install.sh)
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "Windows 11 / macOS 15, Node v24.x, Python 3.12, Chrome 13x"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce & Expected vs Actual
+      description: Please strip any cookies, tokens, or personal emails before posting.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized Command Output / Error Code
+      render: shell

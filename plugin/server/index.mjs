@@ -1,0 +1,1471 @@
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { fileURLToPath } from "node:url";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+import { FlowStore, FlowStoreError, validateMediaInputPaths } from "./store.mjs";
+import { FlowBrowserManager, sanitizeErrorMessage } from "./browser.mjs";
+import { FlowJobRunner } from "./job-runner.mjs";
+import { executeFlowUpscale } from "./flow-driver.mjs";
+import { applyPluginUpdate, checkPluginUpdate, getPluginInfo } from "./updater.mjs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PLUGIN_ROOT = path.resolve(__dirname, "..");
+const PLUGIN_VERSION = (() => {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "plugin.json"), "utf8"));
+    return String(manifest.version || "1.0.0").trim();
+  } catch {
+    return "1.0.0";
+  }
+})();
+const APP_URI = "ui://google-flow/studio.html";
+const APP_MIME = "text/html;profile=mcp-app";
+
+function parseArgs(argv) {
+  const opts = {
+    dataDir: path.join(os.homedir(), ".gemini", "antigravity", "plugin_data", "google-flow"),
+    htmlPath: path.join(PLUGIN_ROOT, "ui", "dist", "studio.html"),
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg.startsWith("--data-dir=")) {
+      opts.dataDir = arg.slice("--data-dir=".length);
+    } else if (arg === "--data-dir" && argv[i + 1]) {
+      opts.dataDir = argv[++i];
+    } else if (arg.startsWith("--html=")) {
+      opts.htmlPath = arg.slice("--html=".length);
+    } else if (arg === "--html" && argv[i + 1]) {
+      opts.htmlPath = argv[++i];
+    }
+  }
+  if (process.env.GOOGLE_FLOW_APP_HTML) {
+    opts.htmlPath = process.env.GOOGLE_FLOW_APP_HTML;
+  }
+  return opts;
+}
+
+const opts = parseArgs(process.argv.slice(2));
+const store = new FlowStore(opts.dataDir);
+const browserMgr = new FlowBrowserManager(store);
+const runner = new FlowJobRunner({ store, browserMgr });
+
+let shuttingDown = false;
+async function gracefulShutdown(exitCode = 0) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  try {
+    await runner.shutdown().catch((err) => {
+      console.error("[google-flow] runner shutdown error:", err?.message || err);
+    });
+    await browserMgr.close().catch((err) => {
+      console.error("[google-flow] browser close error:", err?.message || err);
+    });
+  } finally {
+    process.exit(exitCode);
+  }
+}
+
+for (const sig of ["SIGINT", "SIGTERM"]) {
+  process.on(sig, () => {
+    gracefulShutdown(0);
+  });
+}
+
+process.stdin.on("close", () => {
+  gracefulShutdown(0);
+});
+
+const server = new McpServer(
+  {
+    name: "google-flow-studio",
+    version: PLUGIN_VERSION,
+  },
+  {
+    capabilities: {
+      resources: {},
+      tools: {},
+    },
+  }
+);
+
+function loadStudioHtml() {
+  if (fs.existsSync(opts.htmlPath)) {
+    return fs.readFileSync(opts.htmlPath, "utf8");
+  }
+  return `<!doctype html><html><body><p>Google Flow Studio UI not built yet. Expected: ${opts.htmlPath}</p></body></html>`;
+}
+
+server.registerResource(
+  "google-flow-studio-ui",
+  APP_URI,
+  {
+    title: "Google Flow Studio",
+    description:
+      "Interactive side pane for Google Flow account, credits, image/video generation, queue, and gallery.",
+    mimeType: APP_MIME,
+    _meta: {
+      ui: {
+        prefersBorder: false,
+        csp: {},
+      },
+    },
+  },
+  async () => ({
+    contents: [
+      {
+        uri: APP_URI,
+        mimeType: APP_MIME,
+        text: loadStudioHtml(),
+        _meta: {
+          ui: {
+            prefersBorder: false,
+            csp: {},
+          },
+        },
+      },
+    ],
+  })
+);
+
+function inferErrorCode(err) {
+  if (err && typeof err.code === "string" && err.code) {
+    return err.code;
+  }
+  const msg = String(err?.message || err || "");
+  if (/^\[([A-Z0-9_]+)\]\s*/.test(msg)) {
+    return msg.match(/^\[([A-Z0-9_]+)\]/)[1];
+  }
+  if (/not found/i.test(msg)) return "NOT_FOUND";
+  if (/access denied/i.test(msg)) return "ACCESS_DENIED";
+  return "INTERNAL_ERROR";
+}
+
+function stripCodePrefix(msg) {
+  return String(msg || "").replace(/^\[[A-Z0-9_]+\]\s*/, "");
+}
+
+function errorEnvelope(code, message, extra = {}) {
+  const cleanMsg = stripCodePrefix(message) || "操作失败";
+  return {
+    isError: true,
+    content: [{ type: "text", text: `[${code}] ${cleanMsg}` }],
+    structuredContent: {
+      ok: false,
+      code,
+      error: cleanMsg,
+      ...extra,
+    },
+  };
+}
+
+function wrapTool(handler) {
+  return async (args = {}) => {
+    try {
+      return await handler(args);
+    } catch (err) {
+      const code = inferErrorCode(err);
+      const rawMessage = err?.message ? String(err.message) : String(err || "Unknown error");
+      const message = sanitizeErrorMessage(rawMessage);
+      return errorEnvelope(code, message);
+    }
+  };
+}
+
+function summarizeState(state) {
+  const counts = {
+    total: state.jobs.length,
+    active: state.jobs.filter((j) => j.status === "running" || j.status === "queued").length,
+    completed: state.jobs.filter((j) => j.status === "completed").length,
+  };
+  const email = state.account?.email || state.auth?.accountHint || "";
+  const credits =
+    state.account?.credits !== null && state.account?.credits !== undefined
+      ? `${state.account.credits}`
+      : "未知";
+  return [
+    `Google Flow Studio 状态：`,
+    `- 登录状态：${state.auth.status}${email ? ` (${email})` : ""}`,
+    `- 剩余积分：${credits}`,
+    `- 默认输出目录：${state.outputDir}`,
+    `- 任务统计：共 ${counts.total} 条（进行中 ${counts.active}，已完成 ${counts.completed}）`,
+  ].join("\n");
+}
+
+function summarizeQueue(jobs = []) {
+  return {
+    total: jobs.length,
+    queued: jobs.filter((j) => j.status === "queued").length,
+    running: jobs.filter((j) => j.status === "running").length,
+    completed: jobs.filter((j) => j.status === "completed").length,
+    failed: jobs.filter((j) => j.status === "failed").length,
+    cancelled: jobs.filter((j) => j.status === "cancelled").length,
+  };
+}
+
+// 1. Primary entrypoint tool: opens or refreshes the Studio UI pane
+server.registerTool(
+  "open_studio",
+  {
+    title: "Google Flow Studio",
+    description:
+      "Open or refresh the Google Flow Studio interactive panel in the side pane. Call with empty arguments to launch or push updated state to the open panel.",
+    inputSchema: {
+      focusJobId: z.string().optional().describe("Optional job ID to highlight in the panel"),
+      notice: z.string().optional().describe("Optional short status banner to display in the panel"),
+    },
+    _meta: {
+      ui: { resourceUri: APP_URI },
+      "com.google.antigravity/ui": {
+        entrypoints: [
+          { type: "aux_pane", title: "Google Flow" },
+          { type: "global", title: "Google Flow" },
+        ],
+      },
+    },
+  },
+  wrapTool(async ({ focusJobId, notice }) => {
+    const [state, pluginInfo] = await Promise.all([
+      Promise.resolve(store.getState()),
+      getPluginInfo(PLUGIN_ROOT),
+    ]);
+    return {
+      content: [{ type: "text", text: summarizeState(state) }],
+      structuredContent: {
+        ok: true,
+        ...state,
+        pluginInfo,
+        syncProgress: browserMgr.getSyncProgress(),
+        focusJobId: focusJobId || null,
+        notice: notice || null,
+      },
+    };
+  })
+);
+
+// 2. Update auth status
+server.registerTool(
+  "set_auth_status",
+  {
+    title: "Set Google Flow auth status",
+    description:
+      "Record whether Google Flow is logged in inside the persistent browser profile.",
+    inputSchema: {
+      status: z.enum(["unknown", "logged_out", "logged_in", "needs_attention"]),
+      accountHint: z.string().optional().describe("Optional account label or email hint"),
+      notes: z.string().optional().describe("Short human-readable status note"),
+    },
+  },
+  wrapTool(async ({ status, accountHint, notes }) => {
+    const state = store.setAuthStatus({ status, accountHint, notes });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `已更新 Google Flow 登录状态为 ${status}${accountHint ? ` (${accountHint})` : ""}。`,
+        },
+      ],
+      structuredContent: { ok: true, ...state },
+    };
+  })
+);
+
+// 3. Create a generation job record
+server.registerTool(
+  "create_job",
+  {
+    title: "Create Google Flow generation job",
+    description:
+      "Create and persist a new image or video generation job record in FlowStore.",
+    inputSchema: {
+      mode: z.enum(["image", "video"]).default("image"),
+      videoMode: z.enum(["frames", "ingredients"]).optional().describe("Video generation sub-mode (frames or ingredients)"),
+      prompt: z.string().min(1).describe("User prompt describing the image or video"),
+      optimizedPrompt: z.string().optional(),
+      model: z.string().optional(),
+      aspectRatio: z.string().optional().describe("Aspect ratio such as 16:9, 9:16, 21:9, 1:1"),
+      duration: z.number().int().min(1).optional(),
+      resolution: z.string().optional().describe("Resolution such as 1k/2k/4k (image) or 360p/720p/1080p/4k (video; 1080p/4k trigger native Flow upscaling)"),
+      thinkingLevel: z.enum(["low", "medium", "high"]).optional().describe("Image thinking level for supported Nano Banana models"),
+      count: z.number().int().min(1).max(4).optional().describe("Number of outputs (1-4)"),
+      referenceImagePath: z.string().optional().describe("Optional local image path"),
+      referenceImagePaths: z.array(z.string()).optional().describe("Optional array of local image paths"),
+      endFramePath: z.string().optional().describe("Optional local end-frame image path for video"),
+      projectId: z.string().optional(),
+      autoTranslatePrompt: z.boolean().optional(),
+    },
+  },
+  wrapTool(async (args) => {
+    const validated = validateMediaInputPaths({
+      mode: args.mode,
+      aspectRatio: args.aspectRatio,
+      referenceImagePath: args.referenceImagePath,
+      referenceImagePaths: args.referenceImagePaths,
+      endFramePath: args.endFramePath,
+    });
+    const { job, state } = store.createJob({
+      ...args,
+      referenceImagePath: validated.referenceImagePath,
+      referenceImagePaths: validated.referenceImagePaths,
+      endFramePath: validated.endFramePath,
+    });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `已创建任务 ${job.id}（${job.mode}，${job.model}，${job.aspectRatio}，数量 ${job.count}）。输出目录：${state.outputDir}`,
+        },
+      ],
+      structuredContent: { ok: true, job, state },
+    };
+  })
+);
+
+// 4. Update job status and attach output files
+server.registerTool(
+  "update_job",
+  {
+    title: "Update Google Flow job",
+    description:
+      "Update job status, progress, credits cost, media IDs, optimized prompt, error message, or saved local output file paths.",
+    inputSchema: {
+      jobId: z.string().min(1),
+      status: z.enum(["queued", "running", "completed", "failed", "cancelled"]).optional(),
+      optimizedPrompt: z.string().optional(),
+      outputPaths: z.array(z.string()).optional().describe("Absolute local file paths of downloaded outputs"),
+      error: z.string().optional(),
+      progress: z
+        .object({
+          stage: z.string().optional(),
+          percent: z.number().optional(),
+          message: z.string().optional(),
+        })
+        .optional(),
+      creditsCost: z.number().min(0).optional(),
+      mediaIds: z.array(z.string()).optional(),
+      projectId: z.string().optional(),
+      model: z.string().optional(),
+    },
+  },
+  wrapTool(async (args) => {
+    const { job, state } = store.updateJob(args);
+    runner.notifyJobChanged(job.id);
+    return {
+      content: [
+        {
+          type: "text",
+          text: `已更新任务 ${job.id}：状态=${job.status}，输出文件数=${job.outputs.length}`,
+        },
+      ],
+      structuredContent: { ok: true, job, state },
+    };
+  })
+);
+
+// 5. App-only: fetch fresh state
+server.registerTool(
+  "get_state",
+  {
+    title: "Get Studio state",
+    description: "App-only tool returning current auth status, account, settings, and job list.",
+    inputSchema: {},
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async () => {
+    const [state, pluginInfo] = await Promise.all([
+      Promise.resolve(store.getState()),
+      getPluginInfo(PLUGIN_ROOT),
+    ]);
+    return {
+      content: [{ type: "text", text: "ok" }],
+      structuredContent: {
+        ok: true,
+        ...state,
+        pluginInfo,
+        syncProgress: browserMgr.getSyncProgress(),
+      },
+    };
+  })
+);
+
+// 6. App-only: update settings
+server.registerTool(
+  "update_settings",
+  {
+    title: "Update Studio settings",
+    description: "App-only tool to persist user defaults including proxyServer and model defaults.",
+    inputSchema: {
+      flowUrl: z.string().optional(),
+      proxyServer: z.string().optional(),
+      defaultMode: z.enum(["image", "video"]).optional(),
+      defaultImageModel: z.string().optional(),
+      defaultVideoModel: z.string().optional(),
+      defaultAspectRatio: z.string().optional(),
+      defaultDuration: z.number().int().min(1).optional(),
+      defaultResolution: z.string().optional(),
+      defaultCount: z.number().int().min(1).max(4).optional(),
+      maxCreditsPerJob: z.number().min(0).nullable().optional(),
+      autoTranslatePrompt: z.boolean().optional(),
+      language: z.enum(["zh-CN", "en"]).optional(),
+      outputDir: z.string().optional(),
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async (patch) => {
+    const state = store.updateSettings(patch);
+    return {
+      content: [{ type: "text", text: "settings updated" }],
+      structuredContent: { ok: true, ...state },
+    };
+  })
+);
+
+// 7. App-only: delete job record (cancels active job first)
+server.registerTool(
+  "delete_job",
+  {
+    title: "Delete job record",
+    description:
+      "App-only tool to cancel if active and remove a job entry from history, optionally deleting unreferenced output files.",
+    inputSchema: {
+      jobId: z.string().min(1),
+      deleteFiles: z.boolean().optional(),
+      deleteRemote: z.boolean().optional(),
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async ({ jobId, deleteFiles, deleteRemote }) => {
+    const existingJob = store.getJob(jobId);
+    if (runner.hasActive(jobId)) {
+      runner.cancel(jobId, "任务已删除");
+    }
+    let remoteDelete = null;
+    if (deleteRemote && existingJob) {
+      if (Array.isArray(existingJob.mediaIds) && existingJob.mediaIds.length > 0) {
+        remoteDelete = await browserMgr
+          .deleteProjectMedia({
+            projectId: existingJob.projectId || "",
+            mediaIds: existingJob.mediaIds,
+          })
+          .catch((err) => ({ ok: false, attempted: true, deletedCount: 0, error: err?.message || String(err) }));
+      } else if (Array.isArray(existingJob.outputs) && existingJob.outputs.length > 0) {
+        let deletedCount = 0;
+        let lastErr = "";
+        for (const out of existingJob.outputs) {
+          if (!out?.path) continue;
+          const outMode = out.mimeType?.startsWith("video/") || existingJob.mode === "video" ? "video" : "image";
+          const r = await browserMgr
+            .deleteProjectMediaByContent({
+              projectId: existingJob.projectId || "",
+              filePath: out.path,
+              mode: outMode,
+            })
+            .catch((err) => ({ ok: false, attempted: true, deletedCount: 0, error: err?.message || String(err) }));
+          deletedCount += r.deletedCount || 0;
+          if (!r.ok && r.error) lastErr = r.error;
+        }
+        remoteDelete = {
+          ok: !lastErr,
+          attempted: true,
+          deletedCount,
+          ...(lastErr ? { error: lastErr } : {}),
+        };
+      }
+    }
+    const res = store.deleteJob(jobId, { deleteFiles: Boolean(deleteFiles) });
+    runner.notifyJobChanged(jobId);
+    return {
+      content: [{ type: "text", text: res.deleted ? "deleted" : "not found" }],
+      structuredContent: { ok: true, ...res, ...(remoteDelete ? { remoteDelete } : {}) },
+    };
+  })
+);
+
+// 8. App-only: load local image/video preview as base64 data URL
+server.registerTool(
+  "get_media_preview",
+  {
+    title: "Get local media preview",
+    description:
+      "App-only tool to load a recorded output image (<=4 MiB) or opt-in video (<=8 MiB) as a data URL.",
+    inputSchema: {
+      path: z.string().min(1),
+      includeVideoDataUrl: z.boolean().optional(),
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async ({ path: filePath, includeVideoDataUrl }) => {
+    const preview = store.readRecordedMediaPreview({
+      path: filePath,
+      includeVideoDataUrl: Boolean(includeVideoDataUrl),
+    });
+    return {
+      content: [{ type: "text", text: preview.previewable ? "ok" : "not previewable" }],
+      structuredContent: { ok: true, ...preview },
+    };
+  })
+);
+
+// 9. App-only: import cookies exported from user's local browser and verify login
+server.registerTool(
+  "browser_import_cookies",
+  {
+    title: "Import Flow cookies and verify",
+    description:
+      "App-only tool that imports Cookie JSON, Cookie header, or cookies.txt into the plugin's persistent Chromium profile and verifies Google Flow login status & credits.",
+    inputSchema: {
+      cookiesText: z.string().min(1),
+      accountsCookiesText: z.string().optional(),
+      url: z.string().optional(),
+      append: z.boolean().optional(),
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async ({ cookiesText, accountsCookiesText, url, append }) => {
+    const res = await browserMgr.importCookiesAndVerify(cookiesText, url, {
+      append: Boolean(append),
+      accountsCookiesText: accountsCookiesText || "",
+    });
+    return {
+      content: [{ type: "text", text: "ok" }],
+      structuredContent: { ok: true, ...res },
+    };
+  })
+);
+
+// 10. App-only: silently check persistent browser auth status
+server.registerTool(
+  "browser_check_auth",
+  {
+    title: "Check Flow login status",
+    description:
+      "App-only tool to verify whether the persistent Chromium session is logged into Google Flow and refresh account/credits.",
+    inputSchema: {
+      url: z.string().optional(),
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async ({ url }) => {
+    const res = await browserMgr.checkAuthSilent(url);
+    return {
+      content: [{ type: "text", text: "ok" }],
+      structuredContent: { ok: true, ...res },
+    };
+  })
+);
+
+// 11. App-only: clear local persistent browser profile (sign out)
+server.registerTool(
+  "browser_clear_auth",
+  {
+    title: "Clear Flow login session",
+    description: "App-only tool to wipe the local persistent Chromium profile and sign out.",
+    inputSchema: {},
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async () => {
+    const res = await browserMgr.clearProfile();
+    return {
+      content: [{ type: "text", text: "cleared" }],
+      structuredContent: { ok: true, ...res },
+    };
+  })
+);
+
+// 11b. App-only: open a visible Chrome window bound to chrome-profile for full Google login
+server.registerTool(
+  "browser_open_login_window",
+  {
+    title: "Open visible Chrome login window",
+    description:
+      "App-only tool to close the headless browser and open a visible Chrome window using the persistent chrome-profile so the user can complete a full Google Flow login (capturing accounts.google.com refresh cookies).",
+    inputSchema: {
+      url: z.string().url().optional(),
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async ({ url } = {}) => {
+    const res = await browserMgr.openLoginWindow(url);
+    return {
+      content: [{ type: "text", text: res.message || "login window opened" }],
+      structuredContent: res,
+    };
+  })
+);
+
+// 12. Query / refresh account status, credits, and optional reCAPTCHA readiness
+server.registerTool(
+  "flow_get_account_status",
+  {
+    title: "Get Google Flow account & credits status",
+    description:
+      "Query or refresh Google Flow login status, account email, live remaining credits, available models, queue summary, and optional project reCAPTCHA readiness.",
+    inputSchema: {
+      refresh: z
+        .boolean()
+        .optional()
+        .describe("Force headless browser refresh (defaults to true when logged in or stale > 60s)"),
+      checkRecaptcha: z
+        .boolean()
+        .optional()
+        .describe("When true, navigates to active project route to probe grecaptcha.enterprise"),
+    },
+  },
+  wrapTool(async ({ refresh, checkRecaptcha } = {}) => {
+    const current = store.getState();
+    const isStale =
+      !current.account?.lastSyncedAt ||
+      Date.now() - Date.parse(current.account.lastSyncedAt) > 60000;
+    const shouldRefresh =
+      refresh !== undefined
+        ? Boolean(refresh)
+        : current.auth.status === "logged_in" && isStale;
+
+    const res = await browserMgr.getAccountStatus({
+      refresh: shouldRefresh,
+      checkRecaptcha: Boolean(checkRecaptcha),
+    });
+    const email = res.account?.email || res.auth?.accountHint || "未知账号";
+    const creditsStr =
+      res.account?.credits !== null && res.account?.credits !== undefined
+        ? `${res.account.credits}`
+        : "未知";
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Google Flow 账号状态：${res.auth.status}（${email}），剩余积分：${creditsStr}，队列：进行中 ${res.queueSummary.running + res.queueSummary.queued} / 共 ${res.queueSummary.total}。`,
+        },
+      ],
+      structuredContent: {
+        ok: true,
+        ...res,
+      },
+    };
+  })
+);
+
+// 13. Enqueue & execute real Google Flow image/video generation
+server.registerTool(
+  "flow_generate",
+  {
+    title: "Generate image or video with Google Flow",
+    description:
+      "Validate local reference inputs, enqueue a Google Flow image or video generation job, and execute it in headless Chromium.",
+    inputSchema: {
+      mode: z.enum(["image", "video"]).optional(),
+      videoMode: z.enum(["frames", "ingredients"]).optional(),
+      prompt: z.string().min(1),
+      optimizedPrompt: z.string().optional(),
+      model: z.string().optional(),
+      aspectRatio: z.string().optional(),
+      count: z.number().int().min(1).max(4).optional(),
+      duration: z.number().int().min(1).optional(),
+      resolution: z
+        .string()
+        .optional()
+        .describe(
+          "Target resolution: 1k/2k/4k for image, or 360p/720p/1080p/4k for video (1080p/4k automatically run Google Flow native upsampler after base generation)."
+        ),
+      thinkingLevel: z.enum(["low", "medium", "high"]).optional(),
+      referenceImagePath: z.string().optional(),
+      referenceImagePaths: z.array(z.string()).optional(),
+      endFramePath: z.string().optional(),
+      projectId: z.string().optional(),
+      maxCredits: z.number().min(0).nullable().optional(),
+      autoTranslatePrompt: z.boolean().optional(),
+      wait: z.boolean().optional(),
+      waitTimeoutMs: z.number().int().min(100).max(600000).optional(),
+    },
+  },
+  wrapTool(async (args) => {
+    const current = store.getState();
+    const effectiveMode = args.mode || current.settings.defaultMode || "image";
+    let effectiveAspectRatio = args.aspectRatio || current.settings.defaultAspectRatio || "16:9";
+    if (
+      effectiveMode === "video" &&
+      !args.aspectRatio &&
+      effectiveAspectRatio !== "16:9" &&
+      effectiveAspectRatio !== "9:16"
+    ) {
+      effectiveAspectRatio = "16:9";
+    }
+
+    // Pre-Chrome validation
+    const validated = validateMediaInputPaths({
+      mode: effectiveMode,
+      aspectRatio: effectiveAspectRatio,
+      referenceImagePath: args.referenceImagePath,
+      referenceImagePaths: args.referenceImagePaths,
+      endFramePath: args.endFramePath,
+    });
+
+    const { job } = store.createJob({
+      mode: effectiveMode,
+      videoMode: args.videoMode,
+      prompt: args.prompt,
+      optimizedPrompt: args.optimizedPrompt,
+      model: args.model,
+      aspectRatio: effectiveAspectRatio,
+      duration: args.duration,
+      resolution: args.resolution,
+      thinkingLevel: args.thinkingLevel,
+      count: args.count,
+      referenceImagePath: validated.referenceImagePath,
+      referenceImagePaths: validated.referenceImagePaths,
+      endFramePath: validated.endFramePath,
+      projectId: args.projectId || current.account?.activeProjectId || "",
+      maxCredits: args.maxCredits,
+      autoTranslatePrompt: args.autoTranslatePrompt,
+    });
+
+    runner.enqueue(job.id);
+
+    if (args.wait === false) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: `已将任务 ${job.id} 加入生成队列（${job.mode} / ${job.model} / ${job.aspectRatio}）。`,
+          },
+        ],
+        structuredContent: {
+          ok: true,
+          timedOutWhileWaiting: false,
+          job: store.getJob(job.id) || job,
+          state: store.getState(),
+        },
+      };
+    }
+
+    const timeoutMs =
+      args.waitTimeoutMs !== undefined
+        ? Math.max(100, Math.min(600000, Number(args.waitTimeoutMs)))
+        : 50000;
+
+    const waitRes = await runner.waitForJob(job.id, timeoutMs);
+    if (waitRes.timedOutWhileWaiting) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: `任务 ${job.id} 仍在后台执行中（当前阶段：${waitRes.job?.progress?.stage || waitRes.job?.status}，${waitRes.job?.progress?.percent ?? 0}%）。请调用 flow_get_job({ jobId: "${job.id}" }) 继续轮询结果。`,
+          },
+        ],
+        structuredContent: {
+          ok: true,
+          timedOutWhileWaiting: true,
+          job: waitRes.job,
+          state: waitRes.state,
+        },
+      };
+    }
+
+    if (waitRes.deleted || !waitRes.job) {
+      return errorEnvelope("NOT_FOUND", `任务 ${job.id} 在执行期间被删除。`, {
+        state: waitRes.state,
+      });
+    }
+
+    if (waitRes.job.status === "failed") {
+      const code = inferErrorCode(waitRes.job.error);
+      return errorEnvelope(code, waitRes.job.error || "生成失败", {
+        job: waitRes.job,
+        state: waitRes.state,
+      });
+    }
+
+    if (waitRes.job.status === "cancelled") {
+      return {
+        content: [{ type: "text", text: `任务 ${job.id} 已取消。` }],
+        structuredContent: {
+          ok: true,
+          cancelled: true,
+          timedOutWhileWaiting: false,
+          job: waitRes.job,
+          state: waitRes.state,
+        },
+      };
+    }
+
+    const outputPaths = (waitRes.job.outputs || []).map((o) => o.path).filter(Boolean);
+    const files = outputPaths.join(", ");
+    return {
+      content: [
+        {
+          type: "text",
+          text: `任务 ${job.id}（${waitRes.job.mode} / ${waitRes.job.model}）生成完成（${outputPaths.length} 个输出）：${files}`,
+        },
+      ],
+      structuredContent: {
+        ok: true,
+        timedOutWhileWaiting: false,
+        outputPaths,
+        job: waitRes.job,
+        state: waitRes.state,
+      },
+    };
+  })
+);
+
+// 14. Poll job status
+server.registerTool(
+  "flow_get_job",
+  {
+    title: "Get Google Flow job status",
+    description: "Fetch the latest status, progress, outputs, and error details for a jobId.",
+    inputSchema: {
+      jobId: z.string().min(1),
+    },
+  },
+  wrapTool(async ({ jobId }) => {
+    const job = store.getJob(jobId);
+    if (!job) {
+      throw new FlowStoreError("NOT_FOUND", `Job not found: ${jobId}`);
+    }
+    const outputPaths = (job.outputs || []).map((o) => o.path).filter(Boolean);
+    const outputsSuffix =
+      job.status === "completed" && outputPaths.length > 0
+        ? `，输出文件：${outputPaths.join(", ")}`
+        : "";
+    return {
+      content: [
+        {
+          type: "text",
+          text: `任务 ${job.id}：状态=${job.status}（${job.progress?.stage || ""} ${job.progress?.percent ?? 0}%）${outputsSuffix}${job.error ? `，错误：${job.error}` : ""}`,
+        },
+      ],
+      structuredContent: {
+        ok: true,
+        outputPaths,
+        job,
+        state: store.getState(),
+      },
+    };
+  })
+);
+
+// 15. Cancel queued or running job
+server.registerTool(
+  "flow_cancel_job",
+  {
+    title: "Cancel Google Flow job",
+    description: "Cancel a queued job immediately or abort an active running generation job.",
+    inputSchema: {
+      jobId: z.string().min(1),
+    },
+  },
+  wrapTool(async ({ jobId }) => {
+    const existing = store.getJob(jobId);
+    if (!existing) {
+      throw new FlowStoreError("NOT_FOUND", `Job not found: ${jobId}`);
+    }
+    const res = runner.cancel(jobId, "用户取消任务");
+    return {
+      content: [
+        {
+          type: "text",
+          text: res.cancelled
+            ? `已取消任务 ${jobId}。`
+            : `任务 ${jobId} 当前已处于终态 (${res.job?.status || existing.status})。`,
+        },
+      ],
+      structuredContent: {
+        ok: true,
+        ...res,
+      },
+    };
+  })
+);
+
+// 16. List supported models and capabilities
+server.registerTool(
+  "flow_list_models",
+  {
+    title: "List supported Google Flow models",
+    description:
+      "Return supported image and video models with aspect ratios, resolutions, thinking levels, durations, and defaults.",
+    inputSchema: {},
+  },
+  wrapTool(async () => {
+    const models = store.listModels();
+    const state = store.getState();
+    return {
+      content: [
+        {
+          type: "text",
+          text: `可用图片模型：${models.image.map((m) => m.name).join(" / ")}；可用视频模型：${models.video.map((m) => m.name).join(" / ")}`,
+        },
+      ],
+      structuredContent: {
+        ok: true,
+        ...models,
+        queueSummary: summarizeQueue(state.jobs),
+      },
+    };
+  })
+);
+
+// 16b. Upscale an existing generated/synced Flow image (2K/4K) or video (720p/1080p/4K)
+server.registerTool(
+  "flow_upscale",
+  {
+    title: "Upscale Google Flow media output",
+    description:
+      "Trigger Google Flow's native upsampler on an existing generated or synced output (image: 2k/4k; video: 720p/1080p/4k, where video 4K costs 50 credits on Ultra and 1080p is 0 credits on Pro/Ultra).",
+    inputSchema: {
+      jobId: z.string().min(1),
+      outputPath: z.string().optional(),
+      targetResolution: z.enum(["2k", "4k", "720p", "1080p"]),
+      maxCredits: z.number().min(0).nullable().optional(),
+    },
+  },
+  wrapTool(async ({ jobId, outputPath, targetResolution, maxCredits }) => {
+    const res = await executeFlowUpscale({
+      browserMgr,
+      store,
+      jobId,
+      outputPath: outputPath || "",
+      targetResolution,
+      maxCredits: maxCredits ?? null,
+    });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `已完成 ${res.displayResolution} 超分并保存至 ${res.upscaledPath}（消耗 ${res.creditsCost} 积分）。`,
+        },
+      ],
+      structuredContent: {
+        ok: true,
+        ...res,
+      },
+    };
+  })
+);
+
+// 16c. Immediately release idle headless Chrome profile lock so gflow CLI can run with zero wait
+server.registerTool(
+  "flow_release_browser",
+  {
+    title: "Release idle Google Flow browser profile lock",
+    description:
+      "Immediately close the idle headless Chromium instance held by the MCP server so the standalone gflow CLI can use the shared chrome-profile without waiting for the 5-minute idle timer.",
+    inputSchema: {},
+  },
+  wrapTool(async () => {
+    const isBusyNow = () =>
+      browserMgr._busyCount > 0 ||
+      Boolean(browserMgr._starting) ||
+      Boolean(runner.activeJobId) ||
+      runner.queue.length > 0 ||
+      Boolean(browserMgr._loginProc && browserMgr._loginProc.exitCode === null);
+
+    if (isBusyNow()) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: "当前有活跃/排队中的 Google Flow 任务或独立登录窗口，无法立即释放浏览器锁，请等待结束后重试。",
+          },
+        ],
+        structuredContent: { ok: false, busy: true },
+      };
+    }
+
+    const result = await browserMgr.runExclusive(async () => {
+      if (
+        Boolean(runner.activeJobId) ||
+        runner.queue.length > 0 ||
+        Boolean(browserMgr._loginProc && browserMgr._loginProc.exitCode === null)
+      ) {
+        return { ok: false, busy: true, released: false };
+      }
+      const hasProcess =
+        browserMgr.isRunning() ||
+        Boolean(browserMgr.chromeProc && browserMgr.chromeProc.exitCode === null);
+      if (hasProcess) {
+        await browserMgr.close();
+      }
+      return { ok: true, busy: false, released: hasProcess };
+    });
+
+    if (result.busy) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: "释放期间检测到新的活跃任务或登录窗口，已取消释放。",
+          },
+        ],
+        structuredContent: result,
+      };
+    }
+    return {
+      content: [
+        {
+          type: "text",
+          text: result.released
+            ? "已立即关闭空闲无头 Chrome 并释放 chrome-profile 锁，现在可直接运行 gflow CLI。"
+            : "无头 Chrome 当前未运行，chrome-profile 锁已处于空闲状态。",
+        },
+      ],
+      structuredContent: result,
+    };
+  })
+);
+
+// 17. App-only: copy recorded media output to ~/Downloads (with fallback) or custom path
+server.registerTool(
+  "save_media_copy",
+  {
+    title: "Save copy of recorded Flow media",
+    description:
+      "App-only tool to copy a recorded Flow output file to ~/Downloads (or <dataDir>/exports fallback) or a specified targetPath.",
+    inputSchema: {
+      sourcePath: z.string().min(1),
+      targetPath: z.string().optional(),
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async ({ sourcePath, targetPath }) => {
+    const res = store.saveMediaCopy({ sourcePath, targetPath });
+    return {
+      content: [{ type: "text", text: `已保存副本至 ${res.savedPath}` }],
+      structuredContent: res,
+    };
+  })
+);
+
+// 18. App-only: delete a single recorded media output and optionally unlink unreferenced file
+server.registerTool(
+  "delete_media",
+  {
+    title: "Delete recorded Flow media output",
+    description:
+      "App-only tool to remove a recorded media output from job history (and empty completed jobs) and optionally delete the unreferenced local file.",
+    inputSchema: {
+      path: z.string().min(1),
+      jobId: z.string().min(1).optional(),
+      deleteFile: z.boolean().optional(),
+      deleteRemote: z.boolean().optional(),
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async ({ path: filePath, jobId, deleteFile, deleteRemote }) => {
+    let remoteDelete = null;
+    if (deleteRemote) {
+      const stateBefore = store.getState();
+      const targetJob =
+        (jobId ? stateBefore.jobs.find((j) => j.id === jobId) : null) ||
+        stateBefore.jobs.find((j) =>
+          Array.isArray(j.outputs) && j.outputs.some((o) => o && o.path === filePath)
+        );
+      if (targetJob && Array.isArray(targetJob.mediaIds) && targetJob.mediaIds.length > 0) {
+        // When a job has multiple outputs (e.g. count=2), match by output index if lengths align; otherwise delete job's mediaIds
+        const outIdx = Array.isArray(targetJob.outputs)
+          ? targetJob.outputs.findIndex((o) => o && o.path === filePath)
+          : -1;
+        const targetMediaIds =
+          outIdx >= 0 && targetJob.mediaIds.length === targetJob.outputs.length
+            ? [targetJob.mediaIds[outIdx]]
+            : targetJob.mediaIds;
+        remoteDelete = await browserMgr
+          .deleteProjectMedia({
+            projectId: targetJob.projectId || "",
+            mediaIds: targetMediaIds,
+          })
+          .catch((err) => ({ ok: false, attempted: true, deletedCount: 0, error: err?.message || String(err) }));
+      } else {
+        // Fallback: match the local media file by exact SHA-256 against the Flow project's remote tiles before unlinking
+        const matchedOutput = Array.isArray(targetJob?.outputs)
+          ? targetJob.outputs.find((o) => o && o.path === filePath)
+          : null;
+        const inferredMode =
+          matchedOutput?.mimeType?.startsWith("video/") ||
+          /\.(mp4|webm|mov)$/i.test(filePath) ||
+          targetJob?.mode === "video"
+            ? "video"
+            : "image";
+        remoteDelete = await browserMgr
+          .deleteProjectMediaByContent({
+            projectId: targetJob?.projectId || "",
+            filePath,
+            mode: inferredMode,
+          })
+          .catch((err) => ({ ok: false, attempted: true, deletedCount: 0, error: err?.message || String(err) }));
+      }
+    }
+    const res = store.deleteMedia({
+      path: filePath,
+      jobId,
+      deleteFile: deleteFile !== false,
+    });
+    if (jobId) {
+      runner.notifyJobChanged(jobId);
+    }
+    return {
+      content: [{ type: "text", text: "deleted" }],
+      structuredContent: { ...res, ...(remoteDelete ? { remoteDelete } : {}) },
+    };
+  })
+);
+
+// 19. App-only: save uploaded reference image into <dataDir>/uploads/
+server.registerTool(
+  "upload_reference_media",
+  {
+    title: "Upload reference media image",
+    description:
+      "App-only tool to save a base64-encoded reference image or end frame into <dataDir>/uploads/ and return its validated local path.",
+    inputSchema: {
+      filename: z.string().min(1).max(200),
+      mimeType: z.string().optional(),
+      dataBase64: z.string().min(1),
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async ({ filename, mimeType, dataBase64 }) => {
+    const res = store.saveUploadedReference({ filename, mimeType, dataBase64 });
+    return {
+      content: [{ type: "text", text: "uploaded" }],
+      structuredContent: res,
+    };
+  })
+);
+
+// 20. App-only: browse local directories for selecting output folder
+server.registerTool(
+  "browse_directories",
+  {
+    title: "Browse local directories",
+    description:
+      "App-only tool to list subdirectories and shortcuts so the user can visually pick or create an output directory.",
+    inputSchema: {
+      path: z.string().optional(),
+      createFolder: z.string().max(120).optional(),
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async ({ path: dirPath, createFolder }) => {
+    if (typeof dirPath === "string" && dirPath.includes("\0")) {
+      throw new FlowStoreError("INVALID_ARGUMENT", "目录路径包含非法空字节。");
+    }
+    if (typeof createFolder === "string" && createFolder.includes("\0")) {
+      throw new FlowStoreError("INVALID_ARGUMENT", "文件夹名称包含非法空字节。");
+    }
+    const home = os.homedir();
+    const defaultOut = store.defaultOutputDir;
+    const currentOut = store.getState().outputDir || defaultOut;
+    const isWin = process.platform === "win32";
+
+    const listWindowsDrives = () => {
+      if (!isWin) return [];
+      const drives = [];
+      for (let code = 65; code <= 90; code += 1) {
+        const letter = String.fromCharCode(code);
+        const root = `${letter}:\\`;
+        try {
+          if (fs.existsSync(root)) {
+            drives.push({ name: `${letter}:\\`, path: root });
+          }
+        } catch {
+          // ignore inaccessible drive
+        }
+      }
+      return drives;
+    };
+
+    const buildShortcuts = (winDrives) => {
+      const shortcutCandidates = [
+        { label: "默认输出目录", path: defaultOut },
+        { label: "主目录 (~)", path: home },
+        { label: "Pictures", path: path.join(home, "Pictures") },
+        { label: "Downloads", path: path.join(home, "Downloads") },
+        { label: "code", path: path.join(home, "code") },
+        ...(isWin
+          ? [
+              { label: "全部磁盘", path: "__DRIVES__" },
+              ...winDrives.map((d) => ({ label: d.name, path: d.path })),
+            ]
+          : []),
+      ];
+      return shortcutCandidates.filter((s) => {
+        if (s.path === "__DRIVES__") return winDrives.length > 0;
+        try {
+          return fs.existsSync(s.path) && fs.statSync(s.path).isDirectory();
+        } catch {
+          return false;
+        }
+      });
+    };
+
+    const winDrives = listWindowsDrives();
+
+    if (isWin && dirPath && dirPath.trim() === "__DRIVES__") {
+      return {
+        content: [{ type: "text", text: "__DRIVES__" }],
+        structuredContent: {
+          ok: true,
+          currentPath: "__DRIVES__",
+          parentPath: null,
+          shortcuts: buildShortcuts(winDrives),
+          directories: winDrives,
+        },
+      };
+    }
+
+    let target = path.resolve(
+      dirPath && dirPath.trim() ? dirPath.trim().replace(/^~(?=\/|$)/, home) : currentOut
+    );
+
+    const blockedRoots = [
+      path.join(home, ".ssh"),
+      path.join(home, ".gnupg"),
+      path.join(home, ".aws"),
+      path.join(home, ".config", "gh"),
+    ];
+    const isBlockedPath = (candidate) => {
+      const resolved = path.resolve(candidate);
+      if (blockedRoots.some((b) => resolved === b || resolved.startsWith(b + path.sep))) {
+        return true;
+      }
+      try {
+        if (fs.existsSync(resolved)) {
+          const real = fs.realpathSync(resolved);
+          if (blockedRoots.some((b) => real === b || real.startsWith(b + path.sep))) {
+            return true;
+          }
+        }
+      } catch {
+        // ignore realpath error
+      }
+      return false;
+    };
+
+    if (isBlockedPath(target)) {
+      throw new FlowStoreError("ACCESS_DENIED", "出于安全限制，不允许浏览该敏感目录。");
+    }
+
+    if (!fs.existsSync(target) || !fs.statSync(target).isDirectory()) {
+      target = fs.existsSync(home) ? home : "/";
+    }
+
+    if (createFolder && createFolder.trim()) {
+      const cleanName = createFolder.trim();
+      if (cleanName.includes("/") || cleanName.includes("\\") || cleanName === "." || cleanName === "..") {
+        throw new FlowStoreError("INVALID_ARGUMENT", "文件夹名称不能包含路径分隔符。");
+      }
+      const createdPath = path.join(target, cleanName);
+      if (isBlockedPath(createdPath)) {
+        throw new FlowStoreError("ACCESS_DENIED", "出于安全限制，不允许操作该敏感目录。");
+      }
+      fs.mkdirSync(createdPath, { recursive: true });
+      target = createdPath;
+    }
+
+    const parent = path.dirname(target);
+    let parentPath = parent && parent !== target ? parent : null;
+    if (isWin && !parentPath && winDrives.length > 0) {
+      // At a Windows drive root (e.g. C:\), navigating Up shows all available drives
+      parentPath = "__DRIVES__";
+    }
+
+    const entries = [];
+    try {
+      const dirents = fs.readdirSync(target, { withFileTypes: true });
+      for (const d of dirents) {
+        if (!d.name || d.name.startsWith(".")) continue;
+        const full = path.join(target, d.name);
+        let isDir = d.isDirectory();
+        if (!isDir && d.isSymbolicLink()) {
+          try {
+            isDir = fs.statSync(full).isDirectory();
+          } catch {
+            isDir = false;
+          }
+        }
+        if (isDir) {
+          entries.push({ name: d.name, path: full });
+        }
+      }
+    } catch {
+      // Unreadable directory: return empty list
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+
+    const shortcuts = buildShortcuts(winDrives);
+
+    return {
+      content: [{ type: "text", text: target }],
+      structuredContent: {
+        ok: true,
+        currentPath: target,
+        parentPath,
+        shortcuts,
+        directories: entries.slice(0, 200),
+      },
+    };
+  })
+);
+
+// 21. List Google Flow projects
+server.registerTool(
+  "flow_list_projects",
+  {
+    title: "List Google Flow projects",
+    description: "Fetch or return the user's Google Flow projects list and active project.",
+    inputSchema: {
+      refresh: z.boolean().optional().describe("When true, fetch latest project list from Flow"),
+    },
+  },
+  wrapTool(async ({ refresh }) => {
+    const res = await browserMgr.listProjects({ refresh: refresh !== false });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `共找到 ${res.projects.length} 个项目，当前项目：${res.activeProjectTitle || res.activeProjectId || "未选择"}`,
+        },
+      ],
+      structuredContent: { ok: true, ...res },
+    };
+  })
+);
+
+// 22. Select active Google Flow project
+server.registerTool(
+  "flow_select_project",
+  {
+    title: "Select active Google Flow project",
+    description: "Switch the active Google Flow project used for subsequent generations and media sync.",
+    inputSchema: {
+      projectId: z.string().min(1),
+      title: z.string().optional(),
+    },
+  },
+  wrapTool(async ({ projectId, title }) => {
+    const state = store.selectProject(projectId, title || "");
+    return {
+      content: [
+        {
+          type: "text",
+          text: `已切换当前项目为：${state.account.activeProjectTitle || state.account.activeProjectId}`,
+        },
+      ],
+      structuredContent: {
+        ok: true,
+        activeProjectId: state.account.activeProjectId,
+        activeProjectTitle: state.account.activeProjectTitle,
+        projects: state.account.projects || [],
+        state,
+      },
+    };
+  })
+);
+
+// 23. Create a new Google Flow project
+server.registerTool(
+  "flow_create_project",
+  {
+    title: "Create Google Flow project",
+    description: "Create a new project in Google Flow and switch to it.",
+    inputSchema: {
+      title: z.string().max(120).optional().describe("Optional project title"),
+    },
+  },
+  wrapTool(async ({ title }) => {
+    const res = await browserMgr.createProject({ title: title || "" });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `已创建并切换至新项目：${res.activeProjectTitle} (${res.activeProjectId})`,
+        },
+      ],
+      structuredContent: { ok: true, ...res },
+    };
+  })
+);
+
+// 24. Sync all media (images & videos) from the active Flow project into local gallery
+server.registerTool(
+  "flow_sync_project_media",
+  {
+    title: "Sync media from Google Flow project",
+    description: "Download and sync images and videos from the active (or specified) Google Flow project into the local gallery.",
+    inputSchema: {
+      projectId: z.string().optional(),
+      limit: z.number().int().min(1).max(100).optional(),
+    },
+  },
+  wrapTool(async ({ projectId, limit }) => {
+    const res = await browserMgr.syncProjectMedia({ projectId, limit });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `项目媒体同步完成：发现 ${res.totalFound} 项，新增 ${res.syncedCount} 项，跳过已存在 ${res.skippedCount} 项${res.failedCount ? `，失败 ${res.failedCount} 项` : ""}。`,
+        },
+      ],
+      structuredContent: { ok: true, ...res },
+    };
+  })
+);
+
+// 25. App-only: check GitHub repository for plugin updates (user-initiated only)
+server.registerTool(
+  "check_plugin_update",
+  {
+    title: "Check GitHub for plugin updates",
+    description:
+      "App-only tool invoked explicitly by the user to check GitHub Releases and default branch for a newer plugin version.",
+    inputSchema: {},
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async () => {
+    const settingsProxy = store.getState().settings?.proxyServer || "";
+    const res = await checkPluginUpdate({
+      pluginDir: PLUGIN_ROOT,
+      proxyServer: settingsProxy,
+    });
+    return {
+      content: [
+        {
+          type: "text",
+          text: res.hasUpdate
+            ? `发现新版本：v${res.latestVersion}（当前 v${res.currentVersion}）`
+            : `已是最新版本：v${res.currentVersion}`,
+        },
+      ],
+      structuredContent: res,
+    };
+  })
+);
+
+// 26. App-only: apply fast-forward git update from GitHub repository
+server.registerTool(
+  "apply_plugin_update",
+  {
+    title: "Pull latest plugin version from GitHub",
+    description:
+      "App-only tool invoked explicitly by the user to fast-forward pull the latest version from the configured GitHub repository and refresh production dependencies if needed.",
+    inputSchema: {},
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  wrapTool(async () => {
+    const res = await applyPluginUpdate({ pluginDir: PLUGIN_ROOT });
+    const pluginInfo = await getPluginInfo(PLUGIN_ROOT);
+    return {
+      content: [{ type: "text", text: res.message }],
+      structuredContent: { ...res, pluginInfo },
+    };
+  })
+);
+
+const transport = new StdioServerTransport(process.stdin, process.stdout, {
+  maxBufferSize: 20 * 1024 * 1024,
+});
+await server.connect(transport);

@@ -1,0 +1,527 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+
+import { FlowStore } from "../server/store.mjs";
+import {
+  FlowBrowserError,
+  FlowBrowserManager,
+  cleanupStaleSingletonLock,
+  extractCreditsFromNzlxg,
+  extractGenerationMedia,
+  extractMediaIdMapFromBatchExecute,
+  extractProjectsFromUpteDb,
+  extractUuidFromText,
+  extractVideoStatusFromJwpduf,
+  getBatchExecuteRpcError,
+  normalizeMediaUrlForSyncKey,
+  normalizeUserAgent,
+  parseBatchExecuteResponse,
+  parseCookiesInput,
+  resolveProxyServer,
+  sanitizeErrorMessage,
+} from "../server/browser.mjs";
+import { FlowJobRunner } from "../server/job-runner.mjs";
+
+function makeTempDir(prefix = "flow-proto-test-") {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+test("parseCookiesInput supports JSON, storageState, cookies.txt, Cookie header, and __Host- cookies", () => {
+  const jsonCookies = parseCookiesInput(
+    JSON.stringify([
+      { name: "SID", value: "abc", domain: ".google.com", sameSite: "lax" },
+      { name: "__Host-next", value: "xyz", domain: ".flow.google.com", sameSite: "no_restriction" },
+    ])
+  );
+  assert.equal(jsonCookies.length, 2);
+  assert.equal(jsonCookies[0].domain, ".google.com");
+  assert.equal(jsonCookies[1].domain, undefined);
+  assert.equal(jsonCookies[1].path, undefined);
+  assert.equal(jsonCookies[1].url, "https://flow.google.com/");
+  assert.equal(jsonCookies[1].secure, true);
+  assert.equal(jsonCookies[1].sameSite, "None");
+
+  const storageCookies = parseCookiesInput(
+    JSON.stringify({ cookies: [{ name: "SAPISID", value: "123", domain: ".google.com" }] })
+  );
+  assert.equal(storageCookies.length, 1);
+  assert.equal(storageCookies[0].name, "SAPISID");
+
+  const netscape = parseCookiesInput(
+    [
+      "# Netscape HTTP Cookie File",
+      ".google.com\tTRUE\t/\tTRUE\t1800000000\tHSID\thsid-val",
+      "flow.google.com\tFALSE\t/\tTRUE\t0\tOSID\tosid-val",
+    ].join("\n")
+  );
+  assert.equal(netscape.length, 2);
+  assert.equal(netscape[0].name, "HSID");
+  assert.equal(netscape[1].name, "OSID");
+
+  const headerCookies = parseCookiesInput("Cookie: SID=s1; __Secure-OSID=o1; __Secure-3PSID=p1");
+  assert.equal(headerCookies.length, 3);
+  assert.equal(headerCookies[1].domain, "flow.google.com");
+  assert.equal(headerCookies[1].sameSite, "None");
+  assert.equal(headerCookies[2].sameSite, "None");
+
+  assert.throws(
+    () => parseCookiesInput("   "),
+    (err) => err instanceof FlowBrowserError && err.code === "INVALID_ARGUMENT"
+  );
+  assert.throws(
+    () => parseCookiesInput("{bad json"),
+    (err) => err instanceof FlowBrowserError && err.code === "INVALID_ARGUMENT"
+  );
+});
+
+test("resolveProxyServer follows exact precedence order", () => {
+  assert.equal(
+    resolveProxyServer(" http://127.0.0.1:7890 ", {
+      GOOGLE_FLOW_PROXY: "http://127.0.0.1:8888",
+      HTTPS_PROXY: "http://127.0.0.1:9999",
+    }),
+    "http://127.0.0.1:7890"
+  );
+  assert.equal(
+    resolveProxyServer("", {
+      GOOGLE_FLOW_PROXY: "http://127.0.0.1:8888",
+      HTTPS_PROXY: "http://127.0.0.1:9999",
+    }),
+    "http://127.0.0.1:8888"
+  );
+  assert.equal(
+    resolveProxyServer("", {
+      https_proxy: "http://127.0.0.1:8118",
+      HTTP_PROXY: "http://127.0.0.1:8080",
+    }),
+    "http://127.0.0.1:8118"
+  );
+  assert.equal(resolveProxyServer("", { all_proxy: "socks5://127.0.0.1:1080" }), "socks5://127.0.0.1:1080");
+  assert.equal(resolveProxyServer("", {}), "");
+});
+
+test("normalizeUserAgent strips HeadlessChrome fingerprint", () => {
+  const ua = normalizeUserAgent(
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/135.0.7049.52 Safari/537.36"
+  );
+  assert.ok(!ua.includes("HeadlessChrome"));
+  assert.ok(ua.includes("Chrome/135.0.7049.52"));
+  assert.ok(normalizeUserAgent("").includes("Chrome/"));
+});
+
+test("parseBatchExecuteResponse parses nzlxg, UpteDb, ogiZ0b, jwpduf, and PUBLIC_ERROR_UNUSUAL_ACTIVITY", () => {
+  const nzlxgRaw = [
+    ")]}'",
+    "",
+    "78",
+    JSON.stringify([
+      ["wrb.fr", "nzlxg", "[1050,1,2,2,null,1050,[1797479873,341000000]]", null, null, null, "generic"],
+    ]),
+  ].join("\n");
+  const parsedCredits = parseBatchExecuteResponse(nzlxgRaw);
+  assert.equal(parsedCredits.errors.length, 0);
+  const creditsInfo = extractCreditsFromNzlxg(parsedCredits.byRpcId.nzlxg.data);
+  assert.equal(creditsInfo.credits, 1050);
+  assert.equal(creditsInfo.creditsResetAt, new Date(1797479873 * 1000).toISOString());
+
+  const projId = "900562ec-1eab-4619-9681-d7a16f938d56";
+  const upteDbRaw = [
+    ")]}'",
+    JSON.stringify([
+      ["wrb.fr", "UpteDb", JSON.stringify([[[projId, "Demo Project"]]]), null, null, null, "generic"],
+    ]),
+  ].join("\n");
+  const parsedProj = parseBatchExecuteResponse(upteDbRaw);
+  const projects = extractProjectsFromUpteDb(parsedProj.byRpcId.UpteDb.data);
+  assert.deepEqual(projects, [{ id: projId, title: "Demo Project" }]);
+
+  const mediaId = "11111111-2222-3333-4444-555555555555";
+  const imgUrl = "https://flow-content.google/image/sample-123";
+  const ogiZ0bRaw = [
+    ")]}'",
+    JSON.stringify([
+      ["wrb.fr", "ogiZ0b", JSON.stringify([[mediaId, imgUrl]]), null, null, null, "generic"],
+    ]),
+  ].join("\n");
+  const parsedImg = parseBatchExecuteResponse(ogiZ0bRaw);
+  const media = extractGenerationMedia(parsedImg.byRpcId.ogiZ0b.data);
+  assert.deepEqual(media.mediaIds, [mediaId]);
+  assert.deepEqual(media.urls, [imgUrl]);
+
+  const jwpdufPending = extractVideoStatusFromJwpduf([[mediaId, 1]]);
+  assert.equal(jwpdufPending.done, false);
+  assert.equal(jwpdufPending.failed, false);
+
+  const videoUrl = "https://flow-content.google/video/sample-vid";
+  const jwpdufDone = extractVideoStatusFromJwpduf([[mediaId, 3, videoUrl]]);
+  assert.equal(jwpdufDone.done, true);
+  assert.equal(jwpdufDone.failed, false);
+  assert.deepEqual(jwpdufDone.urls, [videoUrl]);
+
+  const unusualRaw = [
+    ")]}'",
+    JSON.stringify([
+      ["wrb.fr", "ogiZ0b", null, null, null, [7, null, "PUBLIC_ERROR_UNUSUAL_ACTIVITY"], "generic"],
+    ]),
+  ].join("\n");
+  const parsedErr = parseBatchExecuteResponse(unusualRaw);
+  assert.deepEqual(parsedErr.errors, ["PUBLIC_ERROR_UNUSUAL_ACTIVITY"]);
+});
+
+test("cleanupStaleSingletonLock removes stale lock only when recorded PID is dead", (t) => {
+  const dir = makeTempDir("flow-lock-");
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  assert.equal(cleanupStaleSingletonLock(dir).reason, "absent");
+
+  const lock = path.join(dir, "SingletonLock");
+  const socket = path.join(dir, "SingletonSocket");
+  const cookie = path.join(dir, "SingletonCookie");
+  fs.symlinkSync("localhost-999999", lock);
+  fs.writeFileSync(socket, "");
+  fs.writeFileSync(cookie, "");
+
+  // Alive PID -> keep lock
+  const aliveRes = cleanupStaleSingletonLock(dir, { isPidAlive: (pid) => pid === 999999 });
+  assert.equal(aliveRes.cleaned, false);
+  assert.equal(aliveRes.reason, "alive");
+  assert.equal(aliveRes.pid, 999999);
+  assert.doesNotThrow(() => fs.lstatSync(lock));
+
+  // Dead PID -> clean lock + socket + cookie
+  const deadRes = cleanupStaleSingletonLock(dir, { isPidAlive: () => false });
+  assert.equal(deadRes.cleaned, true);
+  assert.equal(deadRes.reason, "stale_pid");
+  assert.equal(deadRes.pid, 999999);
+  assert.throws(() => fs.lstatSync(lock));
+  assert.equal(fs.existsSync(socket), false);
+  assert.equal(fs.existsSync(cookie), false);
+});
+
+test("FlowBrowserManager runExclusive serializes concurrent operations", async (t) => {
+  const dir = makeTempDir("flow-mutex-");
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const store = new FlowStore(dir);
+  const mgr = new FlowBrowserManager(store);
+
+  const events = [];
+  await Promise.all([
+    mgr.runExclusive(async () => {
+      events.push("start-1");
+      await new Promise((r) => setTimeout(r, 30));
+      events.push("end-1");
+    }),
+    mgr.runExclusive(async () => {
+      events.push("start-2");
+      await new Promise((r) => setTimeout(r, 10));
+      events.push("end-2");
+    }),
+  ]);
+
+  assert.deepEqual(events, ["start-1", "end-1", "start-2", "end-2"]);
+});
+
+test("FlowJobRunner executes FIFO, supports cancel, waitForJob timeout, and safe mid-run deletion", async (t) => {
+  const dir = makeTempDir("flow-runner-");
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const store = new FlowStore(dir);
+  const executedOrder = [];
+
+  const runner = new FlowJobRunner({
+    store,
+    browserMgr: null,
+    executor: async ({ job, signal }) => {
+      executedOrder.push(job.id);
+      if (job.prompt === "slow-wait-timeout") {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(resolve, 120);
+          signal.addEventListener("abort", () => {
+            clearTimeout(timer);
+            reject(new FlowBrowserError("CANCELLED", "任务已取消"));
+          });
+        });
+      } else if (job.prompt === "delete-mid-run") {
+        store.deleteJob(job.id);
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      const outPath = path.join(dir, "outputs", `${job.id}.png`);
+      fs.writeFileSync(outPath, "ok");
+      return { outputPaths: [outPath], mediaIds: ["m1"], creditsCost: 0 };
+    },
+  });
+
+  // 1. FIFO ordering
+  const { job: j1 } = store.createJob({ mode: "image", prompt: "first" });
+  const { job: j2 } = store.createJob({ mode: "image", prompt: "second" });
+  runner.enqueue(j1.id);
+  runner.enqueue(j2.id);
+
+  const r1 = await runner.waitForJob(j1.id, 2000);
+  const r2 = await runner.waitForJob(j2.id, 2000);
+  assert.equal(r1.timedOutWhileWaiting, false);
+  assert.equal(r1.job.status, "completed");
+  assert.equal(r2.job.status, "completed");
+  assert.deepEqual(executedOrder, [j1.id, j2.id]);
+
+  // 2. waitForJob timeout returns timedOutWhileWaiting: true without throwing, then completes
+  const { job: jSlow } = store.createJob({ mode: "image", prompt: "slow-wait-timeout" });
+  runner.enqueue(jSlow.id);
+  const partial = await runner.waitForJob(jSlow.id, 30);
+  assert.equal(partial.timedOutWhileWaiting, true);
+  assert.ok(["queued", "running"].includes(partial.job.status));
+
+  const finished = await runner.waitForJob(jSlow.id, 2000);
+  assert.equal(finished.timedOutWhileWaiting, false);
+  assert.equal(finished.job.status, "completed");
+
+  // 3. Cancel active running job
+  const { job: jCancel } = store.createJob({ mode: "image", prompt: "slow-wait-timeout" });
+  runner.enqueue(jCancel.id);
+  await new Promise((r) => setTimeout(r, 15));
+  const cancelRes = runner.cancel(jCancel.id, "用户手动停止");
+  assert.equal(cancelRes.cancelled, true);
+  assert.equal(store.getJob(jCancel.id).status, "cancelled");
+
+  // 4. Mid-run deletion does not crash runner
+  const { job: jDel } = store.createJob({ mode: "image", prompt: "delete-mid-run" });
+  runner.enqueue(jDel.id);
+  const delWait = await runner.waitForJob(jDel.id, 2000);
+  assert.equal(delWait.job, null);
+  assert.equal(delWait.deleted, true);
+
+  await runner.shutdown();
+});
+
+test("parseCookiesInput supports #HttpOnly_ Netscape lines and empty cookie values", () => {
+  const netscapeHttpOnly = parseCookiesInput(
+    [
+      "# Netscape HTTP Cookie File",
+      "#HttpOnly_.google.com\tTRUE\t/\tTRUE\t1800000000\tHSID\thsid-secret",
+      ".google.com\tTRUE\t/\tTRUE\t1800000000\tPREF\t",
+    ].join("\n")
+  );
+  assert.equal(netscapeHttpOnly.length, 2);
+  assert.equal(netscapeHttpOnly[0].name, "HSID");
+  assert.equal(netscapeHttpOnly[0].value, "hsid-secret");
+  assert.equal(netscapeHttpOnly[0].httpOnly, true);
+  assert.equal(netscapeHttpOnly[1].name, "PREF");
+  assert.equal(netscapeHttpOnly[1].value, "");
+});
+
+test("parseCookiesInput routes accounts.google.com refresh cookies (LSID / __Host-1PLSID / __Host-3PLSID) as host-only URL cookies", () => {
+  const headerCookies = parseCookiesInput(
+    "Cookie: LSID=lsid_val; __Host-1PLSID=one_plsid; __Host-3PLSID=three_plsid; SID=sid_val",
+    { defaultHost: "accounts.google.com" }
+  );
+  const byName = Object.fromEntries(headerCookies.map((c) => [c.name, c]));
+  assert.equal(byName.LSID.url, "https://accounts.google.com/");
+  assert.equal(byName.LSID.domain, undefined);
+  assert.equal(byName["__Host-1PLSID"].url, "https://accounts.google.com/");
+  assert.equal(byName["__Host-3PLSID"].url, "https://accounts.google.com/");
+  assert.equal(byName["__Host-3PLSID"].sameSite, "None");
+  assert.equal(byName.SID.domain, ".google.com");
+
+  const jsonCookies = parseCookiesInput(
+    JSON.stringify([
+      {
+        name: "LSID",
+        value: "lsid_json",
+        domain: "accounts.google.com",
+        hostOnly: true,
+        path: "/",
+        secure: true,
+        httpOnly: true,
+        sameSite: "unspecified",
+      },
+      {
+        name: "__Host-1PLSID",
+        value: "host_json",
+        domain: "accounts.google.com",
+        hostOnly: true,
+        path: "/",
+        secure: true,
+        httpOnly: true,
+      },
+    ]),
+    { defaultHost: "accounts.google.com" }
+  );
+  assert.equal(jsonCookies[0].url, "https://accounts.google.com/");
+  assert.equal(jsonCookies[0].domain, undefined);
+  assert.equal(jsonCookies[1].url, "https://accounts.google.com/");
+});
+
+test("checkAuthSilent does not falsely mark logged_in when proxy is unreachable (chrome-error://)", async (t) => {
+  const closedPort = await new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.listen(0, "127.0.0.1", () => {
+      const port = srv.address().port;
+      srv.close(() => resolve(port));
+    });
+  });
+
+  const dir = makeTempDir("flow-badproxy-");
+  const store = new FlowStore(dir);
+  store.setAuthStatus({ status: "logged_out", notes: "init" });
+  store.updateSettings({
+    flowUrl: "https://flow.google.com",
+    proxyServer: `http://127.0.0.1:${closedPort}`,
+  });
+  const mgr = new FlowBrowserManager(store);
+
+  t.after(async () => {
+    await mgr.close().catch(() => {});
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  let res = null;
+  let err = null;
+  try {
+    res = await mgr.checkAuthSilent();
+  } catch (e) {
+    err = e;
+  }
+  assert.ok(
+    err instanceof FlowBrowserError || (res && res.auth.status !== "logged_in"),
+    `Expected error or non-logged_in status on unreachable proxy, got status=${res?.auth?.status} url=${res?.url}`
+  );
+});
+
+test("extractVideoStatusFromJwpduf handles multi-clip partial progress and partial failures", () => {
+  const m1 = "11111111-2222-3333-4444-555555555551";
+  const m2 = "11111111-2222-3333-4444-555555555552";
+  const url1 = "https://flow-content.google/video/clip-1";
+  const url2 = "https://flow-content.google/video/clip-2";
+
+  // Clip 1 finished (3) while clip 2 is still generating (1) -> NOT done
+  const partialDone = extractVideoStatusFromJwpduf([
+    [m1, 3, url1],
+    [m2, 1],
+  ]);
+  assert.equal(partialDone.done, false);
+  assert.equal(partialDone.failed, false);
+  assert.deepEqual(partialDone.statusCodes, [3, 1]);
+
+  // All clips finished (3) -> done
+  const allDone = extractVideoStatusFromJwpduf([
+    [m1, 3, url1],
+    [m2, 3, url2],
+  ]);
+  assert.equal(allDone.done, true);
+  assert.equal(allDone.failed, false);
+  assert.deepEqual(allDone.urls, [url1, url2]);
+
+  // One clip failed (4) while another is still pending (1) -> NOT done and NOT all-failed
+  const partialFail = extractVideoStatusFromJwpduf([
+    [m1, 4],
+    [m2, 1],
+  ]);
+  assert.equal(partialFail.done, false);
+  assert.equal(partialFail.failed, false);
+
+  // All clips failed (4) -> failed
+  const allFail = extractVideoStatusFromJwpduf([
+    [m1, 4],
+    [m2, 5],
+  ]);
+  assert.equal(allFail.done, false);
+  assert.equal(allFail.failed, true);
+});
+
+test("sanitizeErrorMessage redacts Bearer tokens, __Host-*, 1PSID/3PSID cookies, and query secrets", () => {
+  const raw =
+    "Request failed: Authorization: Bearer ya29.super-secret_token.123 " +
+    "with __Host-GAPS=host_secret_val; 1PSID=one_psid_secret; 3PSID=three_psid_secret " +
+    "at https://flow.google.com/rpc?at=AT_SECRET_VAL&key=AIzaSecretKey&token=TOK123&safe=1\n" +
+    "Call log:\n  - secret call log details";
+
+  const cleaned = sanitizeErrorMessage(raw);
+  assert.ok(!cleaned.includes("ya29.super-secret_token.123"), "Bearer token must be redacted");
+  assert.ok(!cleaned.includes("host_secret_val"), "__Host-* cookie must be redacted");
+  assert.ok(!cleaned.includes("one_psid_secret"), "1PSID must be redacted");
+  assert.ok(!cleaned.includes("three_psid_secret"), "3PSID must be redacted");
+  assert.ok(!cleaned.includes("AT_SECRET_VAL"), "?at= param must be redacted");
+  assert.ok(!cleaned.includes("AIzaSecretKey"), "key= param must be redacted");
+  assert.ok(!cleaned.includes("TOK123"), "token= param must be redacted");
+  assert.ok(!cleaned.includes("Call log:"), "Playwright Call log must be stripped");
+
+  // Also test standalone Bearer (without Authorization: header prefix)
+  const standalone = sanitizeErrorMessage("Upstream rejected Bearer abcDEF_123.xyz?token=my_tok");
+  assert.ok(!standalone.includes("abcDEF_123.xyz"));
+  assert.ok(!standalone.includes("my_tok"));
+  assert.ok(standalone.includes("Bearer [REDACTED]"));
+  assert.ok(standalone.includes("token=[REDACTED]"));
+});
+
+test("normalizeMediaUrlForSyncKey strips volatile signed query tokens for stable dedup", () => {
+  const a =
+    "https://flow-content.google/video/6eb27046-e624-4df0-827f-004143265648?Expires=1796741530&KeyName=k1&Signature=sigA";
+  const b =
+    "https://flow-content.google/video/6eb27046-e624-4df0-827f-004143265648?Expires=1796799999&KeyName=k2&Signature=sigB";
+  assert.equal(normalizeMediaUrlForSyncKey(a), normalizeMediaUrlForSyncKey(b));
+  assert.equal(
+    normalizeMediaUrlForSyncKey(a),
+    "https://flow-content.google/video/6eb27046-e624-4df0-827f-004143265648"
+  );
+});
+
+test("getBatchExecuteRpcError detects HTTP 200 RPC-level errors and extractMediaIdMapFromBatchExecute maps URLs to UUIDs", () => {
+  const projId = "11111111-2222-3333-4444-555555555555";
+  const mediaId = "6eb27046-e624-4df0-827f-004143265648";
+  const signedUrl = `https://flow-content.google/image/${mediaId}?Signature=abc`;
+
+  assert.equal(extractUuidFromText(signedUrl, projId), mediaId);
+  assert.equal(extractUuidFromText(`https://flow.google.com/project/${projId}`, projId), "");
+
+  // RPC frameError inside HTTP 200 must be flagged as an error
+  const frameErrRaw = [
+    ")]}'",
+    "",
+    JSON.stringify([
+      ["wrb.fr", "pGCYOe", null, null, null, [3, null, "INVALID_ARGUMENT"], "generic"],
+    ]),
+  ].join("\n");
+  const parsedErr = { ok: true, httpStatus: 200, ...parseBatchExecuteResponse(frameErrRaw) };
+  assert.ok(getBatchExecuteRpcError(parsedErr, "pGCYOe"), "frameError must be reported");
+
+  // Clean wrb.fr response succeeds
+  const okRaw = [
+    ")]}'",
+    "",
+    JSON.stringify([
+      ["wrb.fr", "pGCYOe", JSON.stringify([[mediaId]]), null, null, null, "generic"],
+    ]),
+  ].join("\n");
+  const parsedOk = { ok: true, httpStatus: 200, ...parseBatchExecuteResponse(okRaw) };
+  assert.equal(getBatchExecuteRpcError(parsedOk, "pGCYOe"), null);
+
+  // Project media map extraction pairs opaque URLs with sibling UUIDs
+  const opaqueUrl = "https://lh3.googleusercontent.com/some-opaque-signed-image-token";
+  const projLoadRaw = [
+    ")]}'",
+    "",
+    JSON.stringify([
+      ["wrb.fr", "projRpc", JSON.stringify([[[projId, [mediaId, [opaqueUrl]]]]]), null, null, null, "generic"],
+    ]),
+  ].join("\n");
+  const urlMap = extractMediaIdMapFromBatchExecute(projLoadRaw, projId);
+  assert.equal(urlMap.get(opaqueUrl), mediaId);
+
+  // Nested video tuple where mediaId sits inside a child array [["<mediaId>"], ..., "https://storage.googleapis.com/..."]
+  const vidMediaId = "7fc38157-f735-5eg1-9380-115254376759".replace("g", "f");
+  const gcsVideoUrl = "https://storage.googleapis.com/ai-sandbox-videofx/video/opaque-clip.mp4";
+  const nestedVidRaw = [
+    ")]}'",
+    "",
+    JSON.stringify([
+      ["wrb.fr", "vidRpc", JSON.stringify([[[vidMediaId], null, [`${gcsVideoUrl}?Expires=999`]]]), null, null, null, "generic"],
+    ]),
+  ].join("\n");
+  const vidUrlMap = extractMediaIdMapFromBatchExecute(nestedVidRaw, projId);
+  assert.equal(vidUrlMap.get(gcsVideoUrl), vidMediaId);
+});
