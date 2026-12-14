@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>AGY Google Flow Studio v2.0.0 — 侧边栏工作台、批产命令行与扩散视频本地质检套件</title>
-  <meta name="description" content="面向 Antigravity 的 Google Flow 侧边栏工作台、批产命令行与本地扩散视频抽帧质检及 Premiere Pro 交接套件。" />
+  <title>AGY Google Flow Studio v2.0.0 — 装上插件与技能，在 Antigravity 工作台直接输出扩散视频</title>
+  <meta name="description" content="装上插件与配套扩散视频技能后，直接在 Antigravity 对话工作台里由 Agent 自动完成锁静帧、批量生成与 1080p/4K 超分、抽帧验片，并输出成片与 Premiere Pro 工程。" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="AGY Google Flow Studio v2.0.0" />
-  <meta property="og:description" content="双主题无边界侧边栏工作台、声明式批产命令行、1080p/4K 原生两段超分与本地抽帧质检及 Premiere Pro 工程交接。" />
+  <meta property="og:description" content="装上插件与配套技能，在 Antigravity 工作台直接完成扩散视频全链路——自动锁静帧、批产超分、抽帧验片并输出成片与 Premiere Pro 工程。" />
   <meta property="og:image" content="https://systemsssx.github.io/agy-google-flow-studio/social-preview.png" />
   <meta property="og:url" content="https://systemsssx.github.io/agy-google-flow-studio/" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="AGY Google Flow Studio v2.0.0" />
-  <meta name="twitter:description" content="面向 Antigravity 的 Google Flow 侧边栏工作台、批产命令行与扩散视频本地质检套件。" />
+  <meta name="twitter:description" content="装上插件与配套技能，在 Antigravity 工作台直接全自动输出扩散视频成片与 Premiere Pro 工程。" />
   <meta name="twitter:image" content="https://systemsssx.github.io/agy-google-flow-studio/social-preview.png" />
   <style>
     @font-face {
@@ -297,7 +297,7 @@
     p:last-child { margin-bottom: 0; }
 
     .prose {
-      max-width: 760px;
+      max-width: 780px;
       font-size: 16px;
       line-height: 1.84;
       text-align: justify;
@@ -328,7 +328,7 @@
       flex-wrap: wrap;
       margin-bottom: 34px;
     }
-    .hero-title-wrap { max-width: 680px; }
+    .hero-title-wrap { max-width: 760px; }
     .kicker {
       display: inline-flex;
       align-items: center;
@@ -347,9 +347,13 @@
     }
     .hero-sub {
       margin: 0;
-      font-size: 17.5px;
-      line-height: 1.65;
+      font-size: 17px;
+      line-height: 1.72;
       color: var(--ink-body);
+    }
+    .hero-sub strong {
+      color: var(--accent-bright);
+      font-weight: 600;
     }
     .hero-actions {
       display: flex;
@@ -488,7 +492,7 @@
       color: var(--ink-muted);
     }
 
-    /* Section I: Project Overview [松] */
+    /* Section I: Core Focus [松] */
     .intro-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -502,8 +506,17 @@
       text-justify: inter-ideograph;
       margin: 0;
     }
+    .intro-highlight {
+      margin-top: 24px;
+      padding: 14px 18px;
+      border-left: 2px solid var(--accent-focus);
+      background: var(--bg-panel);
+      font-size: 15px;
+      line-height: 1.78;
+      color: var(--ink-main);
+    }
 
-    /* Section II: Workflow Rail (Borderless 1px Vector) + Open Hairline Steps + Calculator */
+    /* Section II: Automated Workflow Rail + Steps + Calculator */
     .svg-scroll {
       margin-top: 26px;
       padding: 20px 6px 12px 6px;
@@ -699,13 +712,13 @@
       line-height: 1.72;
     }
 
-    /* Section III: Three Main Parts (Open Editorial Hairline Rows) */
+    /* Section III: Three Layers (Skill First!) */
     .part-list {
       margin-top: 18px;
     }
     .part-row {
       display: grid;
-      grid-template-columns: 260px minmax(0, 1fr);
+      grid-template-columns: 268px minmax(0, 1fr);
       gap: 28px;
       padding: 26px 0;
       border-top: 1px solid var(--rule-outer);
@@ -934,10 +947,10 @@
         <span class="brand-ver m-full">v2.0.0</span>
       </a>
       <nav class="nav-actions" aria-label="主导航">
-        <a class="nav-link" href="#s01">项目说明</a>
-        <a class="nav-link" href="#s02">制作流程</a>
-        <a class="nav-link" href="#s03">主要部分</a>
-        <a class="nav-link" href="#s04">界面实景</a>
+        <a class="nav-link" href="#s01">直接出片</a>
+        <a class="nav-link" href="#s02">自动流程</a>
+        <a class="nav-link" href="#s03">三层配合</a>
+        <a class="nav-link" href="#s04">实机画面</a>
         <div class="theme-seg" role="group" aria-label="切换暗亮皮肤">
           <button class="theme-btn" id="btn-dark" type="button" aria-pressed="true">暗房</button>
           <button class="theme-btn" id="btn-light" type="button" aria-pressed="false">宣纸</button>
@@ -952,9 +965,9 @@
     <section class="hero" id="top">
       <div class="hero-head">
         <div class="hero-title-wrap">
-          <div class="kicker"><span class="kicker-dot"></span>OPEN-SOURCE TOOLKIT · v2.0.0</div>
+          <div class="kicker"><span class="kicker-dot"></span>ANTIGRAVITY DIFFUSION WORKBENCH · v2.0.0</div>
           <h1>AGY Google Flow Studio</h1>
-          <p class="hero-sub">面向 Antigravity 的 Google Flow 侧边栏工作台、批产命令行与扩散视频本地质检套件。</p>
+          <p class="hero-sub"><strong>装上插件与配套技能，直接在 Antigravity 工作台里完成扩散视频全链路</strong>——在对话栏提出画面想法，Agent 自动完成锁静帧、批产超分与抽帧验片，并在工作台直接输出成片与 Premiere Pro 工程。</p>
         </div>
         <div class="hero-actions">
           <a class="btn-primary" href="#s05">
@@ -971,7 +984,7 @@
         <div class="optical-bar">
           <div class="optical-bar-left">
             <span class="dot-ok"></span>
-            <span>1440×900 同视角实机截图 · 左右拖动对照暗色与暖纸双皮肤</span>
+            <span>Antigravity 侧边栏工作台 · 左右拖动对照暗色与暖纸双皮肤</span>
           </div>
           <span id="ba-pct">48%</span>
         </div>
@@ -997,53 +1010,56 @@
       </div>
     </section>
 
-    <!-- I · 项目说明 [松] -->
+    <!-- I · 在工作台里直接出片 [松] -->
     <section id="s01">
       <div class="sec-head">
         <span class="sec-roman">I</span>
-        <h2>项目说明</h2>
+        <h2>在工作台里直接出片</h2>
       </div>
       <div class="intro-grid">
-        <p>在电脑上用 Google Flow 制作多镜头短片时，选图、传首尾帧、切超分、等下载、逐条核查画面再导入剪辑软件，平时要在网页和多个本地工具之间反复切换。这套套件把这些步骤收进同一个本地环境里按顺序衔接。</p>
-        <p>整体包含三部分：重绘后的双主题侧边栏工作台、面向批量生产的命令行工具，以及独立的本地抽帧核查与剪辑工程导出脚本。单条试镜在侧边栏里完成，多镜头成片交给命令行批量跑通并落盘核对。</p>
+        <p>单装 Google Flow 插件只是少切几次网页，多镜头制作里的锁静帧、按预算批产、挑废片和导出剪辑工程依然要靠人手动处理。装齐配套的扩散视频技能后，整条生产流程才真正接进了 Antigravity 工作台。</p>
+        <p>你留在对话栏里用自然语言提出需求或发参考图，Agent 就会按技能规程自动调起本地驱动完成生图、批量生成、高清超分、抽帧核对与工程封装，最后把成品直接交到工作台里。</p>
+      </div>
+      <div class="intro-highlight">
+        核心体验：不用切去浏览器逐条点选，也不用手动敲批产脚本——全过程留在 Antigravity 里看效果，只在登录或偶遇风控校验时点一下授权。
       </div>
     </section>
 
-    <!-- II · 一条短片是怎么做出来的 [实 + 破] -->
+    <!-- II · 一句话到成片怎么跑通 [实 + 破] -->
     <section id="s02">
       <div class="sec-head">
         <span class="sec-roman">II</span>
-        <h2>一条短片是怎么做出来的</h2>
+        <h2>一句话到成片怎么跑通</h2>
       </div>
-      <p class="prose">可以只用侧边栏做单条试镜，也可以按下面四步把一整批镜头从静帧一路做到桌面剪辑工程。</p>
+      <p class="prose">在 Antigravity 对话里说明想拍的扩散视频，Agent 会自动激活配套技能，按下面四步在工作台内一路跑到成品交付。</p>
 
-      <!-- 无厚重方框的 1px 单线暗房工位标尺 -->
-      <div class="svg-scroll" aria-label="四步制作工位流向示意">
+      <!-- 无厚重方框的 1px 单线四工位标尺 -->
+      <div class="svg-scroll" aria-label="工作台全自动四步出片示意">
         <svg viewBox="0 0 920 138" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- 主轴光学细线 -->
           <line x1="88" y1="46" x2="832" y2="46" stroke="var(--rule-inner)" stroke-width="1" stroke-dasharray="3 4" />
-          <line x1="88" y1="46" x2="600" y2="46" stroke="var(--accent-focus)" stroke-width="1.15" stroke-opacity="0.7" />
+          <line x1="88" y1="46" x2="584" y2="46" stroke="var(--accent-focus)" stroke-width="1.15" stroke-opacity="0.7" />
 
-          <!-- 工位 01：静帧取景框 -->
+          <!-- 01：对话定分镜 -->
           <g transform="translate(88, 46)">
             <circle cx="0" cy="0" r="24" fill="var(--bg-main)" stroke="var(--accent-focus)" stroke-width="1.2" />
-            <path d="M-9 -6h4M5 -6h4M-9 6h4M5 6h4M-9 -6v3.5M9 -6v3.5M-9 2.5v3.5M9 2.5v3.5" stroke="var(--ink-main)" stroke-width="1.2" stroke-linecap="round" />
-            <circle cx="0" cy="0" r="2.2" fill="var(--accent-focus)" />
-            <text x="0" y="48" text-anchor="middle" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="11">01 · KEYFRAMES</text>
-            <text x="0" y="70" text-anchor="middle" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="14.5" font-weight="600">锁稳首尾静帧</text>
+            <rect x="-10" y="-7" width="20" height="12" rx="2" stroke="var(--ink-main)" stroke-width="1.15" />
+            <path d="M-4 5L-7 9L0 5" stroke="var(--accent-focus)" stroke-width="1.15" stroke-linejoin="round" />
+            <line x1="-5" y1="-2" x2="5" y2="-2" stroke="var(--accent-focus)" stroke-width="1.1" />
+            <text x="0" y="48" text-anchor="middle" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="11">01 · CHAT BRIEF</text>
+            <text x="0" y="70" text-anchor="middle" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="14.5" font-weight="600">对话定分镜</text>
           </g>
 
-          <!-- 工位 02：批次卷轴与超分尺 -->
+          <!-- 02：自动锁帧与批产 -->
           <g transform="translate(336, 46)">
             <circle cx="0" cy="0" r="24" fill="var(--bg-main)" stroke="var(--accent-focus)" stroke-width="1.2" />
             <rect x="-10" y="-7" width="20" height="14" rx="1.5" stroke="var(--ink-main)" stroke-width="1.15" />
             <line x1="-5" y1="-7" x2="-5" y2="7" stroke="var(--accent-focus)" stroke-width="1" />
             <line x1="5" y1="-7" x2="5" y2="7" stroke="var(--accent-focus)" stroke-width="1" />
-            <text x="0" y="48" text-anchor="middle" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="11">02 · BATCH &amp; UPSCALE</text>
-            <text x="0" y="70" text-anchor="middle" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="14.5" font-weight="600">批产与两段超分</text>
+            <text x="0" y="48" text-anchor="middle" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="11">02 · AUTO RENDER</text>
+            <text x="0" y="70" text-anchor="middle" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="14.5" font-weight="600">自动锁帧与批产</text>
           </g>
 
-          <!-- 工位 03：暗房胶片条抽帧 -->
+          <!-- 03：自动抽帧验片 -->
           <g transform="translate(584, 46)">
             <circle cx="0" cy="0" r="24" fill="var(--bg-main)" stroke="var(--accent-focus)" stroke-width="1.2" />
             <line x1="-11" y1="-5" x2="11" y2="-5" stroke="var(--ink-main)" stroke-width="1.1" />
@@ -1051,18 +1067,18 @@
             <line x1="-6" y1="-5" x2="-6" y2="5" stroke="var(--accent-focus)" stroke-width="1" />
             <line x1="0" y1="-5" x2="0" y2="5" stroke="var(--accent-focus)" stroke-width="1" />
             <line x1="6" y1="-5" x2="6" y2="5" stroke="var(--accent-focus)" stroke-width="1" />
-            <text x="0" y="48" text-anchor="middle" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="11">03 · CONTACT STRIP</text>
-            <text x="0" y="70" text-anchor="middle" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="14.5" font-weight="600">抽帧胶片条目检</text>
+            <text x="0" y="48" text-anchor="middle" fill="var(--accent-focus)" font-family="AGYCode, monospace" font-size="11">03 · VISUAL QA</text>
+            <text x="0" y="70" text-anchor="middle" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="14.5" font-weight="600">自动抽帧验片</text>
           </g>
 
-          <!-- 工位 04：双轨剪辑时间线 -->
+          <!-- 04：工作台直接输出 -->
           <g transform="translate(832, 46)">
             <circle cx="0" cy="0" r="24" fill="var(--bg-main)" stroke="var(--accent-aux)" stroke-width="1.2" />
             <line x1="-11" y1="-4" x2="11" y2="-4" stroke="var(--ink-main)" stroke-width="1.4" />
             <line x1="-11" y1="4" x2="5" y2="4" stroke="var(--accent-aux)" stroke-width="1.4" />
             <line x1="0" y1="-10" x2="0" y2="10" stroke="var(--accent-focus)" stroke-width="1" />
-            <text x="0" y="48" text-anchor="middle" fill="var(--accent-aux)" font-family="AGYCode, monospace" font-size="11">04 · NLE HANDOVER</text>
-            <text x="0" y="70" text-anchor="middle" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="14.5" font-weight="600">粗剪与剪辑工程</text>
+            <text x="0" y="48" text-anchor="middle" fill="var(--accent-aux)" font-family="AGYCode, monospace" font-size="11">04 · WORKBENCH OUT</text>
+            <text x="0" y="70" text-anchor="middle" fill="var(--ink-main)" font-family="Noto Serif SC, serif" font-size="14.5" font-weight="600">工作台直接输出</text>
           </g>
         </svg>
       </div>
@@ -1071,29 +1087,29 @@
       <ol class="flow-steps">
         <li class="flow-step">
           <span class="step-idx">01</span>
-          <span class="step-name">锁稳首尾静帧</span>
-          <div class="step-desc">先在侧边栏或用 <span class="inline-code">gflow img</span> 调用 Nano Banana 3 生成角色定妆照、满幅首帧与终态尾帧。静态图片与 2K 原生超分都不扣视频积分，落盘看准后再进入视频环节。</div>
+          <span class="step-name">对话定分镜</span>
+          <div class="step-desc">你在 Antigravity 里描述想要的镜头或附参考图，Agent 先梳理叙事逻辑与分镜大纲，确认拍板后自动开始执行。</div>
         </li>
         <li class="flow-step">
           <span class="step-idx">02</span>
-          <span class="step-name">批产与两段超分</span>
-          <div class="step-desc">把分镜写成批次清单交由 <span class="inline-code">gflow batch</span> 顺序执行，下游视频通过 <span class="inline-code">$id</span> 直接承接前置静帧。驱动会自动接管超分，默认按 0 额外积分升至 1080p，精选成片再按需加 50 积分升 4K。</div>
+          <span class="step-name">自动锁帧与批产</span>
+          <div class="step-desc">Agent 先调用 Nano Banana 3 锁稳 0 积分首尾静帧，再经 <span class="inline-code">gflow batch</span> 携带 <span class="inline-code">$id</span> 依赖批量生成，默认按 0 额外积分自动升至 1080p，精选成片可按需加 50 积分升 4K。</div>
         </li>
         <li class="flow-step">
           <span class="step-idx">03</span>
-          <span class="step-name">抽帧胶片条目检</span>
-          <div class="step-desc">视频落盘后，本地质检脚本按时长自动抽出 5、8 或 10 帧排成暗房胶片条，同时列出帧率、编码与音频响度。异变、换脸或意外静音在进剪辑轨前就能一眼发现。</div>
+          <span class="step-name">自动抽帧验片</span>
+          <div class="step-desc">视频落盘后，Agent 自动调用质检脚本按时长抽出 5、8 或 10 帧暗房胶片条并看图核对帧率、编码与响度；遇到多肢体、换脸或意外静音直接打回重拍。</div>
         </li>
         <li class="flow-step">
           <span class="step-idx">04</span>
-          <span class="step-name">粗剪与剪辑工程</span>
-          <div class="step-desc">验片通过的镜头直接拼出审片粗剪文件，并同步生成适配 Premiere Pro CC 2018 的防脱机立体声 XML 工程，连同独立原始素材分轨交接进桌面剪辑软件。</div>
+          <span class="step-name">工作台直接输出</span>
+          <div class="step-desc">验收通过的镜头直接回显到 Antigravity 对话栏与侧边栏画廊播放，同时落盘审片粗剪、独立原片以及适配 Premiere Pro CC 2018 的防脱机立体声 XML 工程。</div>
         </li>
       </ol>
 
       <div class="sub-block-head">
         <h3>积分预算与命令试算</h3>
-        <span class="sub-block-note">拨动模型、时长和超分档位，实时核算积分构成并复制现成命令行</span>
+        <span class="sub-block-note">想提前算清账或手动跑单条任务时，可直接拨动下方参数核验积分与命令</span>
       </div>
 
       <div class="calc-grid">
@@ -1171,51 +1187,51 @@
       </div>
     </section>
 
-    <!-- III · 几个主要部分 [实] -->
+    <!-- III · 撑起自动输出的三层配合 [实 · Skill 占主角位] -->
     <section id="s03">
       <div class="sec-head">
         <span class="sec-roman">III</span>
-        <h2>几个主要部分</h2>
+        <h2>撑起自动输出的三层配合</h2>
       </div>
-      <p class="prose">三个组件各管一段，既可以组合起来跑完多镜头项目，也可以按需单独调用。</p>
+      <p class="prose">技能定作业规程，命令行管后台批产，侧边栏管播片与微调——三层装齐后，Antigravity 就能独立把整部短片从头跑完。</p>
 
       <div class="part-list">
+        <div class="part-row focus">
+          <div class="part-head">
+            <div class="part-num">PART 01 · CORE SKILL</div>
+            <h3>diffusion-video-maker</h3>
+            <div class="part-sub">工作台全自动作业规程</div>
+          </div>
+          <ul class="part-points">
+            <li>把导演提示词写法、纯正向首尾双帧一镜到底、原生 24fps 输出和验片放行写成 Agent 可直接执行的作业规范。</li>
+            <li>与 2D 骨骼动画、代码动效技能彻底独立，只在你明确要求制作扩散视频时按需激活。</li>
+            <li>打包校验阶段会自动检查慢放与无光流强拉帧风险，避免成品在手机高刷屏上发顿，并将 PR 工程的路径编码与双声道全部对齐。</li>
+          </ul>
+        </div>
+
         <div class="part-row">
           <div class="part-head">
-            <div class="part-num">PART 01</div>
+            <div class="part-num">PART 02 · ENGINE</div>
+            <h3>gflow 批产命令行</h3>
+            <div class="part-sub">后台自动执行与断点续跑</div>
+          </div>
+          <ul class="part-points">
+            <li>Agent 在后台经 <span class="inline-code">--dry-run</span> 预演并配合 <span class="inline-code">--max-total-credits</span> 预算封顶，超额批次在提交前直接拦停。</li>
+            <li>按任务参数与上游文件自动计算 <span class="inline-code">specHash</span>，改过某张静帧后带 <span class="inline-code">--resume</span> 只重跑受影响的下游镜头，其余直接跳过复用。</li>
+            <li>内置首尾帧顺序校验与参考图隔离，切到命令行前由 <span class="inline-code">flow_release_browser</span> 释放浏览器锁；遇登录墙或人机校验立刻停表等待人工授权。</li>
+          </ul>
+        </div>
+
+        <div class="part-row">
+          <div class="part-head">
+            <div class="part-num">PART 03 · SIDE-PANE</div>
             <h3>侧边栏工作台</h3>
             <div class="part-sub">Borderless Atelier · MCP App</div>
           </div>
           <ul class="part-points">
-            <li>主视口完整留给成品画廊与顶部筛选栏，模型、时长、画幅和超分档位统一收进底部悬浮参数条。</li>
-            <li>内置暗房石墨与暖调纸面两套同构主题，全屏灯箱底部集成 4K 超分、参考图绑定、尾帧设定与参数复用。</li>
-            <li>窗口收窄至 420px 时自动切换为两列网格，停靠在 Antigravity 侧边栏里不会撑出横向滚动条。</li>
-          </ul>
-        </div>
-
-        <div class="part-row focus">
-          <div class="part-head">
-            <div class="part-num">PART 02</div>
-            <h3>批产命令行</h3>
-            <div class="part-sub">gflow CLI · 声明式批产</div>
-          </div>
-          <ul class="part-points">
-            <li>支持 <span class="inline-code">--dry-run</span> 预演与 <span class="inline-code">--max-total-credits</span> 预算封顶，超额批次会在提交前直接拦停。</li>
-            <li>根据任务参数与上游文件自动计算 <span class="inline-code">specHash</span>，改过某张静帧后带 <span class="inline-code">--resume</span> 只重跑受影响的下游镜头，其余直接跳过复用。</li>
-            <li>内置首尾帧顺序校验与参考图隔离，切到命令行前可用 <span class="inline-code">flow_release_browser</span> 主动释放浏览器锁；遇登录墙或人机校验立刻停表等待人工确认。</li>
-          </ul>
-        </div>
-
-        <div class="part-row">
-          <div class="part-head">
-            <div class="part-num">PART 03</div>
-            <h3>本地质检与交接</h3>
-            <div class="part-sub">diffusion-video-maker · video_kit.py</div>
-          </div>
-          <ul class="part-points">
-            <li>与 2D 骨骼动画、代码动效技能完全解耦，只在明确需要制作扩散视频时独立激活。</li>
-            <li>坚持纯正向首尾双帧一镜到底与原生 24fps 输出，打包校验阶段会对慢放与无光流强拉帧发出提醒，避免手机高刷屏播放卡顿。</li>
-            <li>生成的 Premiere Pro 工程自动完成路径编码与双声道对齐，导入桌面剪辑软件就能直接精修。</li>
+            <li>主视口完整留给成品画廊与顶部筛选栏，模型、时长、画幅和超分档位收进底部悬浮参数条，方便你在工作台里直接回看成片或单条试镜。</li>
+            <li>内置暗房石墨与暖调纸面两套同构主题，全屏灯箱底部集成 4K 精选超分、参考图绑定、尾帧设定与参数复用。</li>
+            <li>窗口收窄至 420px 时自动切为两列网格，常驻 Antigravity 侧边栏不会撑出横向滚动条。</li>
           </ul>
         </div>
       </div>
@@ -1260,7 +1276,7 @@
         <div class="dl-card">
           <h3>agy-google-flow-studio-v2.0.0.zip</h3>
           <p style="font-size: 14.5px; color: var(--ink-muted);">
-            体积 <strong class="nowrap">1.93 MB</strong>（<span class="nowrap">2,024,501 bytes</span>） · 含 56 个脱敏源码与文档文件 · 内附预编译侧边栏与独立技能目录
+            体积 <strong class="nowrap">1.93 MB</strong>（<span class="nowrap">2,024,501 bytes</span>） · 含 56 个脱敏源码与文档文件 · 打包预编译侧边栏插件与独立技能目录
           </p>
           <div class="dl-actions">
             <a class="btn-primary" href="https://github.com/systemsssx/agy-google-flow-studio/releases/download/v2.0.0/agy-google-flow-studio-v2.0.0.zip">
@@ -1277,31 +1293,31 @@
             <button class="copy-mini" id="btn-copy-sha" type="button">复制</button>
           </div>
           <div class="boundary-note">
-            <strong>运行依赖与边界：</strong>运行插件与 <span class="inline-code">gflow</span> 需要本机安装 Node.js 20+ 与 Chrome 或 Edge；使用本地抽帧质检与 PR XML 导出另需 Python 3.10+、Pillow 与 ffmpeg / ffprobe。所有会话数据仅存于本机持久化目录，遇登录墙、二次验证或人机校验时工具立刻暂停并交由人工完成，绝不绕过平台风控。Linux 无头桌面与非英语区域界面的网页选择器尚未做全量跨区回归；历次底层问题修复记录在仓库 <a href="https://github.com/systemsssx/agy-google-flow-studio/blob/main/CHANGELOG.md">CHANGELOG.md</a>。
+            <strong>运行依赖与边界：</strong>运行插件与 <span class="inline-code">gflow</span> 需要本机安装 Node.js 20+ 与 Chrome 或 Edge；本地抽帧质检与 PR XML 导出另需 Python 3.10+、Pillow 与 ffmpeg / ffprobe。所有会话数据仅存于本机持久化目录，遇登录墙、二次验证或人机校验时工具立刻暂停并交由人工完成，绝不绕过平台风控。Linux 无头桌面与非英语区域界面的网页选择器尚未做全量跨区回归；历次底层问题修复记录在仓库 <a href="https://github.com/systemsssx/agy-google-flow-studio/blob/main/CHANGELOG.md">CHANGELOG.md</a>。
           </div>
         </div>
 
         <div class="dl-card">
-          <h3>三步完成安装</h3>
+          <h3>装完直接在工作台开拍</h3>
           <div class="cmd-box" style="margin-top: 12px;">
             <div class="cmd-head">
               <span>WINDOWS / MACOS &amp; LINUX</span>
               <button class="copy-mini" id="btn-copy-install" type="button">复制</button>
             </div>
-            <pre class="cmd-pre" id="install-cmd"># 1. 解压发行包并安装插件与技能
+            <pre class="cmd-pre" id="install-cmd"># 1. 解压发行包，同时装好插件、gflow 与扩散视频技能
 .\install.ps1
 # macOS / Linux:
 chmod +x ./install.sh &amp;&amp; ./install.sh
 
-# 2. 环境体检并在本机登录一次
+# 2. 环境体检并在本机独立窗口登录一次 Google Flow
 gflow doctor
 gflow login
 
-# 3. 核验本地抽帧质检脚本
-python ~/.gemini/config/skills/diffusion-video-maker/scripts/video_kit.py --help</pre>
+# 3. 回到 Antigravity 对话栏，直接说：
+#    "帮我做一个 5 秒 1080p 的扩散视频……"</pre>
           </div>
           <p class="calc-note">
-            上游开源致谢：插件底层协议衍生自 <a href="https://github.com/LanceHE6/agy-google-flow">LanceHE6/agy-google-flow</a>，本项目在此基础上完成无边界双主题工作台重绘、1080p/4K 原生两段超分、<span class="inline-code">gflow</span> 批产引擎与本地质检交接套件，按 MIT 协议开源。
+            上游开源致谢：插件底层协议衍生自 <a href="https://github.com/LanceHE6/agy-google-flow">LanceHE6/agy-google-flow</a>，本项目在此基础上完成无边界双主题工作台重绘、1080p/4K 原生两段超分、<span class="inline-code">gflow</span> 批产引擎与独立扩散视频技能套件，按 MIT 协议开源。
           </p>
         </div>
       </div>
